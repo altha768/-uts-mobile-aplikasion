@@ -17,7 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.utsmobileaplikasion.model.TransactionItem
 import com.example.utsmobileaplikasion.model.TransactionType
-import com.example.utsmobileaplikasion.ui.theme.FinGreenPrimary
+import com.example.utsmobileaplikasion.ui.components.FloatingNavBar
+import com.example.utsmobileaplikasion.ui.theme.*
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
 import java.util.Locale
 
@@ -26,120 +27,118 @@ fun RiwayatTransaksiScreen(
     viewModel: FinMatesViewModel,
     onNavigateToDetail: (String) -> Unit,
     onNavigate: (String) -> Unit,
-    currentRoute: String,
+    currentRoute: String
 ) {
     val transactions = viewModel.transactions.value
     val localeID = Locale.forLanguageTag("id-ID")
 
     var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("Semua") } // Semua, Pengeluaran, Pemasukan
+    var selectedFilter by remember { mutableStateOf("Semua") }
 
-    val filteredList = transactions.filter { tx ->
-        val matchesQuery = tx.title.contains(searchQuery, ignoreCase = true) ||
-            tx.category.contains(searchQuery, ignoreCase = true)
-        val matchesFilter = when (selectedFilter) {
-            "Pengeluaran" -> tx.type == TransactionType.EXPENSE
-            "Pemasukan" -> tx.type == TransactionType.INCOME
-            else -> true
+    val filteredList = remember(transactions, searchQuery, selectedFilter) {
+        transactions.filter { tx ->
+            val matchesQuery = tx.title.contains(searchQuery, ignoreCase = true) ||
+                tx.category.contains(searchQuery, ignoreCase = true)
+            val matchesFilter = when (selectedFilter) {
+                "Pengeluaran" -> tx.type == TransactionType.EXPENSE
+                "Pemasukan" -> tx.type == TransactionType.INCOME
+                else -> true
+            }
+            matchesQuery && matchesFilter
         }
-        matchesQuery && matchesFilter
     }
 
-    val totalIncome = transactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
-    val totalExpense = transactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
+    val totalIncome = remember(transactions) { transactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount } }
+    val totalExpense = remember(transactions) { transactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount } }
 
     Scaffold(
         bottomBar = {
-            FinMatesBottomNav(
+            FloatingNavBar(
                 currentRoute = currentRoute,
                 onNavigate = onNavigate,
+                onFabClick = { onNavigate(Screen.TambahTransaksi.route) }
             )
         },
-        containerColor = Color(0xFFFAFAFA),
+        containerColor = FinCream
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
         ) {
-            // Header with Riwayat title and clock icon
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Riwayat",
-                        color = Color(0xFF111111),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0xFFF0F0F0),
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("🕒", fontSize = 14.sp)
-                        }
-                    }
-                }
-            }
-
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
+                    // Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Riwayat Transaksi",
+                            color = FinForest,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Surface(
+                            shape = CircleShape,
+                            color = FinCardWhite,
+                            modifier = Modifier.size(40.dp),
+                            shadowElevation = 2.dp
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("🕒", fontSize = 16.sp)
+                            }
+                        }
+                    }
+                }
+
+                item {
                     // Search Bar
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Cari transaksi atau catatan", fontSize = 14.sp, color = Color(0xFF888888)) },
+                        placeholder = { Text("Cari transaksi atau catatan", fontSize = 14.sp, color = FinTextMuted) },
                         leadingIcon = { Text("🔍", fontSize = 16.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(18.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
-                            disabledContainerColor = Color.White,
-                            focusedBorderColor = FinGreenPrimary,
-                            unfocusedBorderColor = Color(0xFFE0E0E0),
-                        ),
+                            focusedContainerColor = FinCardWhite,
+                            unfocusedContainerColor = FinCardWhite,
+                            disabledContainerColor = FinCardWhite,
+                            focusedBorderColor = FinForest,
+                            unfocusedBorderColor = FinBorderInput
+                        )
                     )
                 }
 
                 item {
-                    // Filter Chips (Semua, Pengeluaran, Pemasukan)
+                    // Filter Chips
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         listOf("Semua", "Pengeluaran", "Pemasukan").forEach { filter ->
                             val isSelected = selectedFilter == filter
                             Surface(
-                                modifier = Modifier
-                                    .clickable { selectedFilter = filter },
-                                shape = RoundedCornerShape(20.dp),
-                                color = if (isSelected) FinGreenPrimary else Color.White,
-                                shadowElevation = if (isSelected) 2.dp else 0.dp,
+                                modifier = Modifier.clickable { selectedFilter = filter },
+                                shape = RoundedCornerShape(50),
+                                color = if (isSelected) FinForest else FinCardWhite,
+                                shadowElevation = if (isSelected) 2.dp else 0.dp
                             ) {
                                 Text(
                                     text = filter,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                                     fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isSelected) Color.White else Color(0xFF555555),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isSelected) Color.White else FinTextMuted
                                 )
                             }
                         }
@@ -147,41 +146,43 @@ fun RiwayatTransaksiScreen(
                 }
 
                 item {
-                    // Summary Cards (Masuk & Keluar)
+                    // Summary Cards
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = FinCardWhite),
+                            shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.weight(1f),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text(text = "Masuk", fontSize = 12.sp, color = Color(0xFF777777))
+                                Text(text = "Total Masuk", fontSize = 12.sp, color = FinTextMuted, fontWeight = FontWeight.Medium)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "Rp ${String.format(localeID, "%,.0f", totalIncome).replace(',', '.')}",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = FinGreenPrimary,
+                                    color = FinIncome
                                 )
                             }
                         }
 
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = FinCardWhite),
+                            shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.weight(1f),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text(text = "Keluar", fontSize = 12.sp, color = Color(0xFF777777))
+                                Text(text = "Total Keluar", fontSize = 12.sp, color = FinTextMuted, fontWeight = FontWeight.Medium)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "Rp ${String.format(localeID, "%,.0f", totalExpense).replace(',', '.')}",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFD9534F),
+                                    color = FinExpense
                                 )
                             }
                         }
@@ -190,60 +191,20 @@ fun RiwayatTransaksiScreen(
 
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(text = "Hari ini", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF222222))
-                        val todayTotal = filteredList.filter { it.date.contains("Hari", true) }.let { list ->
-                            val inc = list.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
-                            val exp = list.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
-                            inc - exp
-                        }
-                        val sign = if (todayTotal >= 0) "+" else ""
-                        Text(
-                            text = "Total $sign${String.format(localeID, "%,.0f", todayTotal).replace(',', '.')}",
-                            fontSize = 12.sp,
-                            color = Color(0xFF777777),
-                        )
-                    }
+                    Text(
+                        text = "Daftar Transaksi",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = FinForest
+                    )
                 }
 
-                val todayList = filteredList.filter { it.date.contains("Hari", true) }
-                items(todayList) { tx ->
-                    TransactionRowCard(tx = tx, localeID = localeID, onClick = { onNavigateToDetail(tx.id) })
+                items(filteredList, key = { it.id }) { tx ->
+                    RiwayatTransactionCard(tx = tx, localeID = localeID, onClick = { onNavigateToDetail(tx.id) })
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(text = "Kemarin", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF222222))
-                        val yesterdayTotal = filteredList.filter { !it.date.contains("Hari", true) }.let { list ->
-                            val inc = list.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
-                            val exp = list.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
-                            inc - exp
-                        }
-                        val sign = if (yesterdayTotal >= 0) "+" else ""
-                        Text(
-                            text = "Total $sign${String.format(localeID, "%,.0f", yesterdayTotal).replace(',', '.')}",
-                            fontSize = 12.sp,
-                            color = Color(0xFF777777),
-                        )
-                    }
-                }
-
-                val yesterdayList = filteredList.filter { !it.date.contains("Hari", true) }
-                items(yesterdayList) { tx ->
-                    TransactionRowCard(tx = tx, localeID = localeID, onClick = { onNavigateToDetail(tx.id) })
-                }
-
-                item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(120.dp))
                 }
             }
         }
@@ -251,67 +212,64 @@ fun RiwayatTransaksiScreen(
 }
 
 @Composable
-fun TransactionRowCard(tx: TransactionItem, localeID: Locale, onClick: () -> Unit) {
+fun RiwayatTransactionCard(tx: TransactionItem, localeID: Locale, onClick: () -> Unit) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = FinCardWhite),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val (tileColor, iconEmoji) = when (tx.category.lowercase()) {
+                    "makan" -> MakanTile to "🍜"
+                    "transport" -> TransportTile to "🚗"
+                    "hiburan" -> HiburanTile to "🎬"
+                    "kos" -> KosTile to "🏠"
+                    else -> QuickBudget to "💡"
+                }
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFFF0F4F1),
-                    modifier = Modifier.size(40.dp),
+                    color = tileColor,
+                    modifier = Modifier.size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = when (tx.category.lowercase()) {
-                                "makan" -> "🍜"
-                                "transport" -> "🚗"
-                                "hiburan" -> "🎬"
-                                "pendidikan" -> "📚"
-                                "pemasukan" -> "➕"
-                                else -> "💡"
-                            },
-                            fontSize = 18.sp,
-                        )
+                        Text(text = iconEmoji, fontSize = 20.sp)
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(14.dp))
                 Column {
                     Text(
                         text = tx.title,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF222222),
+                        fontWeight = FontWeight.SemiBold,
+                        color = FinForest
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = tx.category,
+                        text = "${tx.category} • ${tx.date}",
                         fontSize = 12.sp,
-                        color = Color(0xFF777777),
+                        color = FinTextMuted
                     )
                 }
             }
             val prefix = if (tx.type == TransactionType.INCOME) "+" else "-"
-            val color = if (tx.type == TransactionType.INCOME) FinGreenPrimary else Color(0xFFD9534F)
+            val color = if (tx.type == TransactionType.INCOME) FinIncome else FinExpense
             val formattedAmount = "$prefix${String.format(localeID, "%,.0f", tx.amount).replace(',', '.')}"
             Text(
                 text = formattedAmount,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = color,
+                color = color
             )
         }
     }
 }
-

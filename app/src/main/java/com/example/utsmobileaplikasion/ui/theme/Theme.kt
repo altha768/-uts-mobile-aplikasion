@@ -12,29 +12,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = FinGreenPrimary,
-    secondary = FinGreenDark,
-    background = FinBackground,
-    surface = FinSurface,
-    onPrimary = FinOnPrimary,
-    onBackground = FinTextPrimary,
-    onSurface = FinTextPrimary
+    primary = FinForest,
+    secondary = FinLime,
+    background = FinCream,
+    surface = FinCardWhite,
+    onPrimary = FinTextForestPrimary,
+    onBackground = FinForest,
+    onSurface = FinForest
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = FinGreenPrimary,
-    secondary = FinGreenDark,
-    background = FinBackground,
-    surface = FinSurface,
-    onPrimary = FinOnPrimary,
-    onBackground = FinTextPrimary,
-    onSurface = FinTextPrimary
+    primary = FinForest,
+    secondary = FinLime,
+    background = FinCream,
+    surface = FinCardWhite,
+    onPrimary = FinTextForestPrimary,
+    onBackground = FinForest,
+    onSurface = FinForest
 )
 
 @Composable
 fun UtsMobileAplikasionTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // Set to false to ensure custom FinMates theme colors are applied correctly
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -42,13 +42,13 @@ fun UtsMobileAplikasionTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
 
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = FinShapes,
         content = content
     )
 }

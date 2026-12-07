@@ -11,12 +11,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.utsmobileaplikasion.model.TransactionType
-import com.example.utsmobileaplikasion.ui.theme.FinGreenPrimary
+import com.example.utsmobileaplikasion.ui.components.BalanceCard
+import com.example.utsmobileaplikasion.ui.components.DebtCard
+import com.example.utsmobileaplikasion.ui.components.FloatingNavBar
+import com.example.utsmobileaplikasion.ui.components.QuickActionTile
+import com.example.utsmobileaplikasion.ui.theme.*
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
 import java.util.Locale
 
@@ -26,301 +31,244 @@ fun BerandaScreen(
     onNavigateToAdd: () -> Unit,
     onNavigateToDetail: (String) -> Unit,
     onNavigate: (String) -> Unit,
-    currentRoute: String,
+    currentRoute: String
 ) {
     val transactions = viewModel.transactions.value
     val totalIncome = transactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
     val totalExpense = transactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
-    val balance = 1250000.0 + totalIncome - totalExpense
-
+    val balance = 3183000.0 + totalIncome - totalExpense
     val localeID = Locale.forLanguageTag("id-ID")
 
     Scaffold(
         bottomBar = {
-            FinMatesBottomNav(
+            FloatingNavBar(
                 currentRoute = currentRoute,
                 onNavigate = onNavigate,
+                onFabClick = onNavigateToAdd
             )
         },
-        containerColor = Color(0xFFFAFAFA),
+        containerColor = FinCream
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
         ) {
-            // Header with greeting and date
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(FinGreenPrimary, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = viewModel.currentUserName.take(1).uppercase(),
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Selasa, 3 Nov",
-                                fontSize = 11.sp,
-                                color = Color(0xFF777777),
-                            )
-                            Text(
-                                text = "Halo, ${viewModel.currentUserName}",
-                                color = Color(0xFF111111),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0xFFF0F0F0),
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("🔔", fontSize = 14.sp)
-                        }
-                    }
-                }
-            }
-
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    // Sisa uang card (White card with deep green accent or light green bg matching design)
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = FinGreenPrimary),
-                        shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(modifier = Modifier.padding(20.dp)) {
-                            Text(
-                                text = "Sisa uang bulan ini",
-                                color = Color.White.copy(alpha = 0.85f),
-                                fontSize = 13.sp,
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Rp ${String.format(localeID, "%,.0f", balance).replace(',', '.')}",
-                                color = Color.White,
-                                fontSize = 26.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color.White.copy(alpha = 0.2f),
-                            ) {
-                                Text(
-                                    text = "Aman Rp 159.150/hari · 20 hari lagi",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color.White,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    // Quick Action Buttons Row (Catat, Split Bill, Budget, Mates)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    // Header avatar "A", date, greeting "Halo, Altha", notification bell
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        QuickActionButton(
-                            icon = "➕",
-                            label = "Catat",
-                            onClick = onNavigateToAdd,
-                        )
-                        QuickActionButton(
-                            icon = "⚡",
-                            label = "Split Bill",
-                            onClick = { onNavigate(Screen.BuatSplitBill.route) },
-                        )
-                        QuickActionButton(
-                            icon = "📊",
-                            label = "Budget",
-                            onClick = { onNavigate(Screen.Budget.route) },
-                        )
-                        QuickActionButton(
-                            icon = "👥",
-                            label = "Mates",
-                            onClick = { onNavigate(Screen.Mates.route) },
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(FinForest, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = viewModel.currentUserName.take(1).uppercase(),
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Selasa, 3 Nov",
+                                    fontSize = 12.sp,
+                                    color = FinTextMuted,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Halo, ${viewModel.currentUserName}",
+                                    color = FinForest,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = FinCardWhite,
+                            modifier = Modifier.size(44.dp),
+                            shadowElevation = 2.dp
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("🔔", fontSize = 16.sp)
+                            }
+                        }
                     }
                 }
 
                 item {
-                    // Kamu ditagih & Kamu menagih summary row
+                    // Balance Card
+                    BalanceCard(
+                        balance = balance,
+                        subtitle = "Aman Rp 159.150/hari · 20 hari lagi",
+                        localeID = localeID
+                    )
+                }
+
+                item {
+                    // Quick menu grid (Catat, Split Bill, Budget, Mates)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text(text = "Kamu ditagih", fontSize = 12.sp, color = Color(0xFF777777))
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Rp 15.000",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFD9534F),
-                                )
-                            }
-                        }
+                        QuickActionTile(
+                            icon = "➕",
+                            label = "Catat",
+                            backgroundColor = QuickCatat,
+                            onClick = onNavigateToAdd
+                        )
+                        QuickActionTile(
+                            icon = "⚡",
+                            label = "Split Bill",
+                            backgroundColor = QuickSplit,
+                            onClick = { onNavigate(Screen.BuatSplitBill.route) }
+                        )
+                        QuickActionTile(
+                            icon = "📊",
+                            label = "Budget",
+                            backgroundColor = QuickBudget,
+                            onClick = { onNavigate(Screen.Budget.route) }
+                        )
+                        QuickActionTile(
+                            icon = "👥",
+                            label = "Mates",
+                            backgroundColor = QuickMates,
+                            onClick = { onNavigate(Screen.Mates.route) }
+                        )
+                    }
+                }
 
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text(text = "Kamu menagih", fontSize = 12.sp, color = Color(0xFF777777))
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Rp 120.000",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF5CB85C),
-                                )
-                            }
+                item {
+                    // Two debt cards ("Kamu ditagih" & "Kamu menagih")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            DebtCard(
+                                title = "Kamu ditagih",
+                                amount = "Rp 15.000",
+                                textColor = FinExpense,
+                                actionText = "Bayar",
+                                onActionClick = { onNavigate(Screen.Mates.route) }
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            DebtCard(
+                                title = "Kamu menagih",
+                                amount = "Rp 120.000",
+                                textColor = FinIncome,
+                                actionText = "Ingatkan",
+                                onActionClick = { onNavigate(Screen.Mates.route) }
+                            )
                         }
                     }
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Terbaru",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF222222),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Terbaru",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = FinForest
+                        )
+                        Text(
+                            text = "Lihat semua",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = FinIncome,
+                            modifier = Modifier.clickable { onNavigate(Screen.Riwayat.route) }
+                        )
+                    }
                 }
 
                 items(transactions.take(4)) { tx ->
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = FinCardWhite),
+                        shape = RoundedCornerShape(20.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onNavigateToDetail(tx.id) },
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(16.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                val (tileColor, iconEmoji) = when (tx.category.lowercase()) {
+                                    "makan" -> MakanTile to "🍜"
+                                    "transport" -> TransportTile to "🚗"
+                                    "hiburan" -> HiburanTile to "🎬"
+                                    "kos" -> KosTile to "🏠"
+                                    else -> QuickBudget to "💡"
+                                }
                                 Surface(
                                     shape = CircleShape,
-                                    color = Color(0xFFEFEFEF),
-                                    modifier = Modifier.size(40.dp),
+                                    color = tileColor,
+                                    modifier = Modifier.size(44.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = when (tx.category.lowercase()) {
-                                                "makan" -> "🍜"
-                                                "transport" -> "🚗"
-                                                "hiburan" -> "🎬"
-                                                else -> "💡"
-                                            },
-                                            fontSize = 18.sp,
-                                        )
+                                        Text(text = iconEmoji, fontSize = 20.sp)
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
+                                Spacer(modifier = Modifier.width(14.dp))
                                 Column {
                                     Text(
                                         text = tx.title,
                                         fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = Color(0xFF222222),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = FinForest
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "${tx.category} • ${tx.date}",
                                         fontSize = 12.sp,
-                                        color = Color(0xFF777777),
+                                        color = FinTextMuted
                                     )
                                 }
                             }
                             val prefix = if (tx.type == TransactionType.INCOME) "+" else "-"
-                            val color = if (tx.type == TransactionType.INCOME) Color(0xFF5CB85C) else Color(0xFFD9534F)
+                            val color = if (tx.type == TransactionType.INCOME) FinIncome else FinExpense
                             val formattedAmount = "$prefix${String.format(localeID, "%,.0f", tx.amount).replace(',', '.')}"
                             Text(
                                 text = formattedAmount,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = color,
+                                color = color
                             )
                         }
                     }
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(120.dp)) // Bottom padding for FloatingNavBar
                 }
             }
         }
     }
 }
-
-@Composable
-fun QuickActionButton(icon: String, label: String, onClick: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick),
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = Color.White,
-            modifier = Modifier.size(54.dp),
-            shadowElevation = 2.dp,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(text = icon, fontSize = 20.sp)
-            }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = Color(0xFF333333),
-        )
-    }
-}
-

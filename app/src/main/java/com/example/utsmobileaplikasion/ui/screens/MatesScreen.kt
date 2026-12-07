@@ -14,7 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.utsmobileaplikasion.ui.theme.FinGreenPrimary
+import com.example.utsmobileaplikasion.ui.components.DebtCard
+import com.example.utsmobileaplikasion.ui.components.FloatingNavBar
+import com.example.utsmobileaplikasion.ui.components.PrimaryButton
+import com.example.utsmobileaplikasion.ui.theme.*
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
 import java.util.Locale
 
@@ -23,131 +26,62 @@ fun MatesScreen(
     viewModel: FinMatesViewModel,
     onNavigateToSplitBill: () -> Unit,
     onNavigate: (String) -> Unit,
-    currentRoute: String,
+    currentRoute: String
 ) {
     val mates = viewModel.mates.value
     val localeID = Locale.forLanguageTag("id-ID")
 
     Scaffold(
         bottomBar = {
-            FinMatesBottomNav(
+            FloatingNavBar(
                 currentRoute = currentRoute,
                 onNavigate = onNavigate,
+                onFabClick = { onNavigate(Screen.TambahTransaksi.route) }
             )
         },
-        containerColor = Color(0xFFFAFAFA),
+        containerColor = FinCream
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
         ) {
-            // Header with avatars in top right
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Mates",
-                        color = Color(0xFF111111),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-
-                    // Avatar bubbles (B, D, R)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy((-6).dp),
-                    ) {
-                        listOf(
-                            Triple("B", Color(0xFF1565C0), Color.White),
-                            Triple("D", Color(0xFF8D6E63), Color.White),
-                            Triple("R", Color(0xFF512DA8), Color.White),
-                        ).forEach { (initial, bg, fg) ->
-                            Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .background(bg, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(initial, color = fg, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    // Summary cards with action buttons (Bayar & Ingatkan)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    // Header with Mates title and avatar bubbles in top right
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(text = "Kamu ditagih", fontSize = 12.sp, color = Color(0xFF777777))
-                                Text(
-                                    text = "Rp 15.000",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFD9534F),
-                                )
-                                Button(
-                                    onClick = { /* Bayar action */ },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD9534F)),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp),
-                                ) {
-                                    Text(text = "Bayar", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                }
-                            }
-                        }
+                        Text(
+                            text = "Mates & Split Bill",
+                            color = FinForest,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
 
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.weight(1f),
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy((-8).dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(text = "Kamu menagih", fontSize = 12.sp, color = Color(0xFF777777))
-                                Text(
-                                    text = "Rp 120.000",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = FinGreenPrimary,
-                                )
-                                Button(
-                                    onClick = { /* Ingatkan action */ },
-                                    colors = ButtonDefaults.buttonColors(containerColor = FinGreenPrimary),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp),
+                            listOf(
+                                Triple("B", Color(0xFF1565C0), Color.White),
+                                Triple("D", Color(0xFF8D6E63), Color.White),
+                                Triple("R", Color(0xFF512DA8), Color.White)
+                            ).forEach { (initial, bg, fg) ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .background(bg, CircleShape),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(text = "Ingatkan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text(initial, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -155,33 +89,65 @@ fun MatesScreen(
                 }
 
                 item {
+                    // Summary cards with action buttons
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            DebtCard(
+                                title = "Kamu ditagih",
+                                amount = "Rp 15.000",
+                                textColor = FinExpense,
+                                actionText = "Bayar",
+                                onActionClick = {
+                                    viewModel.addTransaction("Bayar Tagihan Mates", 15000.0, "Makan", "Hari ini", com.example.utsmobileaplikasion.model.TransactionType.EXPENSE)
+                                }
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            DebtCard(
+                                title = "Kamu menagih",
+                                amount = "Rp 120.000",
+                                textColor = FinIncome,
+                                actionText = "Ingatkan",
+                                onActionClick = {
+                                    // Trigger notification simulation
+                                }
+                            )
+                        }
+                    }
+                }
+
+                item {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Aktivitas",
-                        fontSize = 16.sp,
+                        text = "Aktivitas Mates",
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF222222),
+                        color = FinForest
                     )
                 }
 
-                items(mates) { mate ->
+                items(mates, key = { it.id }) { mate ->
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = FinCardWhite),
+                        shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.fillMaxWidth(),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(16.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = Color(0xFFF0F4F1),
-                                    modifier = Modifier.size(40.dp),
+                                    color = QuickMates,
+                                    modifier = Modifier.size(44.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
@@ -190,35 +156,35 @@ fun MatesScreen(
                                                 mate.name.contains("Nasi", true) -> "🍛"
                                                 else -> "⚡"
                                             },
-                                            fontSize = 18.sp,
+                                            fontSize = 20.sp
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
+                                Spacer(modifier = Modifier.width(14.dp))
                                 Column {
                                     Text(
                                         text = mate.name,
                                         fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = Color(0xFF222222),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = FinForest
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = mate.date,
                                         fontSize = 12.sp,
-                                        color = Color(0xFF777777),
+                                        color = FinTextMuted
                                     )
                                 }
                             }
 
                             val prefix = if (mate.isOwedByMe) "-" else "+"
-                            val color = if (mate.isOwedByMe) Color(0xFFD9534F) else FinGreenPrimary
+                            val color = if (mate.isOwedByMe) FinExpense else FinIncome
                             val formattedAmount = "$prefix${String.format(localeID, "%,.0f", mate.amount).replace(',', '.')}"
                             Text(
                                 text = formattedAmount,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = color,
+                                color = color
                             )
                         }
                     }
@@ -226,21 +192,16 @@ fun MatesScreen(
 
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Button(
+                    PrimaryButton(
+                        text = "Bagi Tagihan (Split Bill)",
                         onClick = onNavigateToSplitBill,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = FinGreenPrimary),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text(text = "Bagi Tagihan", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    }
+                        containerColor = FinForest,
+                        contentColor = Color.White
+                    )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(120.dp))
                 }
             }
         }
     }
 }
-
