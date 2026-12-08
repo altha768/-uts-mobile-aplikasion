@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -30,17 +32,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            UtsMobileAplikasionTheme {
-                FinMatesApp()
+            val viewModel: FinMatesViewModel = viewModel()
+            UtsMobileAplikasionTheme(darkTheme = viewModel.isDarkModeEnabled) {
+                FinMatesApp(viewModel = viewModel)
             }
         }
     }
 }
 
 @Composable
-fun FinMatesApp() {
+fun FinMatesApp(viewModel: FinMatesViewModel = viewModel()) {
     val navController = rememberNavController()
-    val viewModel: FinMatesViewModel = viewModel()
     val snackbarHostState = remember { SnackbarHostState() }
 
     val navBackStackEntry = navController.currentBackStackEntryAsState()
@@ -91,7 +93,7 @@ fun FinMatesApp() {
                 }
 
                 // Layer 3: Register
-                composable(Screen.Register.route) {
+                composable(Screen.Register.route) { _: NavBackStackEntry ->
                     RegisterScreen(
                         viewModel = viewModel,
                         onRegisterSuccess = {
@@ -219,9 +221,13 @@ fun FinMatesApp() {
                     ProfilScreen(
                         viewModel = viewModel,
                         onLogout = {
+                            viewModel.logout()
                             navController.navigate(Screen.Login.route) {
                                 popUpTo(0) { inclusive = true }
                             }
+                        },
+                        onNavigateToAdd = {
+                            navController.navigate(Screen.TambahTransaksi.route)
                         },
                         onNavigate = { route ->
                             navController.navigate(route) {
@@ -235,5 +241,13 @@ fun FinMatesApp() {
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun FinMatesAppPreview() {
+    UtsMobileAplikasionTheme {
+        FinMatesApp()
     }
 }

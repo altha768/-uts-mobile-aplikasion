@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,10 +34,106 @@ fun BerandaScreen(
     currentRoute: String
 ) {
     val transactions = viewModel.transactions.value
+    val budgets = viewModel.budgets.value
+    val mates = viewModel.mates.value
+
     val totalIncome = transactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
     val totalExpense = transactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
     val balance = 3183000.0 + totalIncome - totalExpense
     val localeID = Locale.forLanguageTag("id-ID")
+
+    var showNotificationDialog by remember { mutableStateOf(false) }
+
+    // Notification Dialog
+    if (showNotificationDialog) {
+        AlertDialog(
+            onDismissRequest = { showNotificationDialog = false },
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("🔔", fontSize = 20.sp)
+                    Text("Pemberitahuan & Notifikasi", fontWeight = FontWeight.Bold, color = FinForest, fontSize = 18.sp)
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Item 1: Budget Warnings
+                    val warningBudgets = budgets.filter { it.warningMessage != null }
+                    if (warningBudgets.isNotEmpty()) {
+                        warningBudgets.forEach { b ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = FinWarningBg,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("⚠️", fontSize = 16.sp)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = b.warningMessage ?: "",
+                                        fontSize = 13.sp,
+                                        color = FinWarningText,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Item 2: Mates Tagihan
+                    mates.forEach { m ->
+                        val (icon, color, text) = if (m.isOwedByMe) {
+                            Triple("🔴", FinExpense, "Kamu perlu membayar ${m.name}: Rp ${String.format(localeID, "%,.0f", m.amount).replace(',', '.')}")
+                        } else {
+                            Triple("🟢", FinIncome, "Kamu menagih ${m.name}: Rp ${String.format(localeID, "%,.0f", m.amount).replace(',', '.')}")
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = FinCream,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(icon, fontSize = 14.sp)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(text = text, fontSize = 12.sp, color = color, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+
+                    // Item 3: System Status
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = QuickCatat,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("📱", fontSize = 14.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Integrasi Push Notification & Biometrik Aktif",
+                                fontSize = 12.sp,
+                                color = FinForest,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showNotificationDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Tutup", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
 
     Scaffold(
         bottomBar = {
@@ -68,7 +164,10 @@ fun BerandaScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable { onNavigate(Screen.Profil.route) }
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
@@ -76,7 +175,7 @@ fun BerandaScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = viewModel.currentUserName.take(1).uppercase(),
+                                    text = viewModel.currentUserName.take(1).uppercase().ifEmpty { "U" },
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp
@@ -99,14 +198,25 @@ fun BerandaScreen(
                             }
                         }
 
+                        // Notification Bell Button with Red Dot Badge
                         Surface(
                             shape = CircleShape,
                             color = FinCardWhite,
-                            modifier = Modifier.size(44.dp),
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clickable { showNotificationDialog = true },
                             shadowElevation = 2.dp
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text("🔔", fontSize = 16.sp)
+                                // Red Badge Dot if there are notifications
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .background(FinExpense, CircleShape)
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = (-6).dp, y = 6.dp)
+                                )
                             }
                         }
                     }

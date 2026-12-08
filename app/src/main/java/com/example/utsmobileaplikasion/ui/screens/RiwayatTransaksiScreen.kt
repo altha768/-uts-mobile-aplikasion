@@ -1,6 +1,5 @@
 package com.example.utsmobileaplikasion.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,9 +33,12 @@ fun RiwayatTransaksiScreen(
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("Semua") }
+    var selectedSort by remember { mutableStateOf("Terbaru") }
+    var selectedPeriod by remember { mutableStateOf("Semua") }
+    var showSortFilterDialog by remember { mutableStateOf(false) }
 
-    val filteredList = remember(transactions, searchQuery, selectedFilter) {
-        transactions.filter { tx ->
+    val filteredList = remember(transactions, searchQuery, selectedFilter, selectedSort, selectedPeriod) {
+        var list = transactions.filter { tx ->
             val matchesQuery = tx.title.contains(searchQuery, ignoreCase = true) ||
                 tx.category.contains(searchQuery, ignoreCase = true)
             val matchesFilter = when (selectedFilter) {
@@ -44,12 +46,117 @@ fun RiwayatTransaksiScreen(
                 "Pemasukan" -> tx.type == TransactionType.INCOME
                 else -> true
             }
-            matchesQuery && matchesFilter
+            val matchesPeriod = when (selectedPeriod) {
+                "Hari ini" -> tx.date.equals("Hari ini", ignoreCase = true)
+                "Kemarin" -> tx.date.equals("Kemarin", ignoreCase = true)
+                else -> true
+            }
+            matchesQuery && matchesFilter && matchesPeriod
         }
+
+        list = when (selectedSort) {
+            "Terlama" -> list.reversed()
+            "Jumlah Terbesar" -> list.sortedByDescending { it.amount }
+            "Jumlah Terkecil" -> list.sortedBy { it.amount }
+            else -> list // "Terbaru"
+        }
+
+        list
     }
 
     val totalIncome = remember(transactions) { transactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount } }
     val totalExpense = remember(transactions) { transactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount } }
+
+    // Dialog: Urutan & Periode Waktu (Tampil saat ikon Jam 🕒 diklik)
+    if (showSortFilterDialog) {
+        AlertDialog(
+            onDismissRequest = { showSortFilterDialog = false },
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("🕒", fontSize = 20.sp)
+                    Text("Urutan & Periode Waktu", fontWeight = FontWeight.Bold, color = FinForest, fontSize = 18.sp)
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // Section 1: Urutan Transaksi
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Urutan Transaksi", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = FinForest)
+                        val sortOptions = listOf("Terbaru", "Terlama", "Jumlah Terbesar", "Jumlah Terkecil")
+                        sortOptions.chunked(2).forEach { rowOptions ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowOptions.forEach { option ->
+                                    val isSelected = selectedSort == option
+                                    Surface(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable { selectedSort = option },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isSelected) FinForest else FinCream
+                                    ) {
+                                        Text(
+                                            text = option,
+                                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isSelected) Color.White else FinForest
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = FinCream)
+
+                    // Section 2: Periode Waktu
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Filter Waktu", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = FinForest)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf("Semua", "Hari ini", "Kemarin").forEach { period ->
+                                val isSelected = selectedPeriod == period
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { selectedPeriod = period },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isSelected) FinLime else FinCream
+                                ) {
+                                    Text(
+                                        text = period,
+                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = FinForest
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showSortFilterDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Terapkan", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
 
     Scaffold(
         bottomBar = {
@@ -87,10 +194,14 @@ fun RiwayatTransaksiScreen(
                             fontWeight = FontWeight.Bold
                         )
 
+                        // Clock Icon Surface with active sort highlight
+                        val isCustomActive = selectedSort != "Terbaru" || selectedPeriod != "Semua"
                         Surface(
                             shape = CircleShape,
-                            color = FinCardWhite,
-                            modifier = Modifier.size(40.dp),
+                            color = if (isCustomActive) FinLime else FinCardWhite,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clickable { showSortFilterDialog = true },
                             shadowElevation = 2.dp
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -191,12 +302,26 @@ fun RiwayatTransaksiScreen(
 
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Daftar Transaksi",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = FinForest
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Daftar Transaksi",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = FinForest
+                        )
+                        if (selectedSort != "Terbaru" || selectedPeriod != "Semua") {
+                            Text(
+                                text = "$selectedSort • $selectedPeriod",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FinForest
+                            )
+                        }
+                    }
                 }
 
                 items(filteredList, key = { it.id }) { tx ->

@@ -37,10 +37,10 @@ fun FloatingNavBar(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Floating Nav Pill (width 270.dp, height 68.dp, radius 26.dp, Forest color)
+            // Floating Nav Pill (width 300.dp, height 68.dp, radius 26.dp, Forest color)
             Surface(
                 modifier = Modifier
-                    .width(270.dp)
+                    .width(300.dp)
                     .height(68.dp),
                 shape = RoundedCornerShape(26.dp),
                 color = FinForest,
@@ -49,7 +49,7 @@ fun FloatingNavBar(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 6.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -57,7 +57,8 @@ fun FloatingNavBar(
                         Triple("beranda", "Beranda", "🏠"),
                         Triple("riwayat", "Riwayat", "⏱️"),
                         Triple("budget", "Budget", "📊"),
-                        Triple("mates", "Mates", "👥")
+                        Triple("mates", "Mates", "👥"),
+                        Triple("profil", "Profil", "👤")
                     )
 
                     for ((route, label, icon) in tabs) {
@@ -72,15 +73,15 @@ fun FloatingNavBar(
                                 shape = RoundedCornerShape(18.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    Text(text = icon, fontSize = 20.sp)
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(text = icon, fontSize = 18.sp)
+                                    Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = label,
-                                        fontSize = 13.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = FinForest
                                     )
@@ -89,12 +90,12 @@ fun FloatingNavBar(
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(42.dp)
                                     .clip(RoundedCornerShape(18.dp))
                                     .clickable { onNavigate(route) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = icon, fontSize = 22.sp, color = FinInactiveNavIcon)
+                                Text(text = icon, fontSize = 20.sp, color = FinInactiveNavIcon)
                             }
                         }
                     }

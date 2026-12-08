@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.example.utsmobileaplikasion.model.BudgetItem
 import com.example.utsmobileaplikasion.model.DummyData
 import com.example.utsmobileaplikasion.model.MateItem
 import com.example.utsmobileaplikasion.model.TransactionItem
@@ -33,6 +34,9 @@ class FinMatesViewModel : ViewModel() {
         private set
 
     var budgetAlertThreshold by mutableStateOf(90)
+        private set
+
+    var isDarkModeEnabled by mutableStateOf(false)
         private set
 
     var lastNotificationMessage by mutableStateOf<String?>(null)
@@ -84,6 +88,56 @@ class FinMatesViewModel : ViewModel() {
         isBiometricEnabled = biometric
         isNotificationEnabled = notification
         budgetAlertThreshold = threshold
+    }
+
+    fun toggleDarkMode(enabled: Boolean) {
+        isDarkModeEnabled = enabled
+    }
+
+    fun login(email: String) {
+        currentUserEmail = email
+        val namePart = email.substringBefore("@").replaceFirstChar { it.uppercase() }
+        currentUserName = if (namePart.isNotBlank()) namePart else "User"
+    }
+
+    fun register(name: String, email: String) {
+        currentUserName = name
+        currentUserEmail = email
+    }
+
+    fun logout() {
+        currentUserEmail = ""
+        currentUserName = ""
+    }
+
+    fun addBudgetCategory(categoryName: String, limit: Double) {
+        val newId = (budgets.value.size + 1).toString()
+        val newBudget = BudgetItem(
+            id = newId,
+            categoryName = categoryName,
+            spent = 0.0,
+            limit = limit,
+            isLunas = false
+        )
+        budgets.value = (budgets.value + newBudget).toMutableList()
+    }
+
+    fun updateBudgetLimit(budgetId: String, newLimit: Double) {
+        budgets.value = budgets.value.map { budget ->
+            if (budget.id == budgetId) {
+                val percentage = if (newLimit > 0) (budget.spent / newLimit) * 100 else 0.0
+                val warning = if (percentage >= budgetAlertThreshold) {
+                    "Peringatan: ${budget.categoryName} hampir habis (${percentage.toInt()}%)"
+                } else null
+                budget.copy(limit = newLimit, warningMessage = warning)
+            } else {
+                budget
+            }
+        }.toMutableList()
+    }
+
+    fun deleteBudgetCategory(budgetId: String) {
+        budgets.value = budgets.value.filter { it.id != budgetId }.toMutableList()
     }
 
     fun clearNotification() {

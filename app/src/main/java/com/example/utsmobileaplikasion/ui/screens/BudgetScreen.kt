@@ -1,11 +1,12 @@
 package com.example.utsmobileaplikasion.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,8 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.utsmobileaplikasion.model.BudgetItem
 import com.example.utsmobileaplikasion.ui.components.DonutProgress
 import com.example.utsmobileaplikasion.ui.components.FloatingNavBar
 import com.example.utsmobileaplikasion.ui.theme.*
@@ -34,6 +37,167 @@ fun BudgetScreen(
     val totalLimit = remember(budgets) { budgets.sumOf { it.limit } }
     val overallPercentage = remember(totalSpent, totalLimit) {
         if (totalLimit > 0) ((totalSpent / totalLimit) * 100).toInt() else 0
+    }
+
+    var showAddCategoryDialog by remember { mutableStateOf(false) }
+    var newCategoryName by remember { mutableStateOf("") }
+    var newCategoryLimit by remember { mutableStateOf("") }
+    var addError by remember { mutableStateOf<String?>(null) }
+
+    var selectedBudgetForEdit by remember { mutableStateOf<BudgetItem?>(null) }
+    var editCategoryLimit by remember { mutableStateOf("") }
+
+    // Dialog: Tambah Kategori
+    if (showAddCategoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddCategoryDialog = false; addError = null },
+            title = {
+                Text("Tambah Kategori Budget", fontWeight = FontWeight.Bold, color = FinForest, fontSize = 18.sp)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (addError != null) {
+                        Text(addError ?: "", color = FinExpense, fontSize = 13.sp)
+                    }
+                    OutlinedTextField(
+                        value = newCategoryName,
+                        onValueChange = { newCategoryName = it; addError = null },
+                        label = { Text("Nama Kategori") },
+                        placeholder = { Text("mis. Belanja, Kuliah") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedTextField(
+                        value = newCategoryLimit,
+                        onValueChange = { newCategoryLimit = it; addError = null },
+                        label = { Text("Limit Budget (Rp)") },
+                        placeholder = { Text("mis. 500000") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val limitVal = newCategoryLimit.toDoubleOrNull()
+                        if (newCategoryName.isBlank()) {
+                            addError = "Nama kategori tidak boleh kosong!"
+                        } else if (limitVal == null || limitVal <= 0) {
+                            addError = "Limit budget harus berupa angka valid!"
+                        } else {
+                            viewModel.addBudgetCategory(newCategoryName, limitVal)
+                            showAddCategoryDialog = false
+                            newCategoryName = ""
+                            newCategoryLimit = ""
+                            addError = null
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Tambah", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddCategoryDialog = false; addError = null }) {
+                    Text("Batal", color = FinForest)
+                }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
+
+    // Dialog: Detail & Edit Kategori
+    selectedBudgetForEdit?.let { budget ->
+        AlertDialog(
+            onDismissRequest = { selectedBudgetForEdit = null },
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = when (budget.categoryName.lowercase()) {
+                            "makan" -> "🍜"
+                            "transport" -> "🚗"
+                            "hiburan" -> "🎬"
+                            "kos" -> "🏠"
+                            else -> "💡"
+                        },
+                        fontSize = 20.sp
+                    )
+                    Text("Budget: ${budget.categoryName}", fontWeight = FontWeight.Bold, color = FinForest, fontSize = 18.sp)
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = FinCream,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "Terpakai: Rp ${String.format(localeID, "%,.0f", budget.spent).replace(',', '.')}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FinForest
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Limit Saat Ini: Rp ${String.format(localeID, "%,.0f", budget.limit).replace(',', '.')}",
+                                fontSize = 13.sp,
+                                color = FinTextMuted
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = editCategoryLimit,
+                        onValueChange = { editCategoryLimit = it },
+                        label = { Text("Ubah Limit Budget (Rp)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val newLimit = editCategoryLimit.toDoubleOrNull()
+                        if (newLimit != null && newLimit > 0) {
+                            viewModel.updateBudgetLimit(budget.id, newLimit)
+                            selectedBudgetForEdit = null
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Simpan Limit", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            viewModel.deleteBudgetCategory(budget.id)
+                            selectedBudgetForEdit = null
+                        }
+                    ) {
+                        Text("Hapus", color = FinExpense, fontWeight = FontWeight.SemiBold)
+                    }
+                    TextButton(onClick = { selectedBudgetForEdit = null }) {
+                        Text("Batal", color = FinForest)
+                    }
+                }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
     }
 
     Scaffold(
@@ -81,7 +245,7 @@ fun BudgetScreen(
                         }
 
                         Button(
-                            onClick = { /* Add category dialog or action */ },
+                            onClick = { showAddCategoryDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = FinForest),
                             shape = RoundedCornerShape(16.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
@@ -146,7 +310,12 @@ fun BudgetScreen(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = FinCardWhite),
                         shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedBudgetForEdit = budget
+                                editCategoryLimit = budget.limit.toLong().toString()
+                            },
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         Column(

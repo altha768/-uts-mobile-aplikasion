@@ -121,6 +121,7 @@ fun RegisterScreen(
                         } else if (!email.contains("@")) {
                             errorMessage = "Format email tidak valid!"
                         } else {
+                            viewModel.register(name, email)
                             onRegisterSuccess()
                         }
                     },

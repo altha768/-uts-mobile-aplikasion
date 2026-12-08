@@ -190,6 +190,7 @@ fun LoginScreen(
                             } else if (!email.contains("@")) {
                                 errorMessage = "Format email tidak valid!"
                             } else {
+                                viewModel.login(email)
                                 onLoginSuccess()
                             }
                         },
@@ -199,11 +200,16 @@ fun LoginScreen(
 
                     // Masuk dengan sidik jari outline button
                     OutlineButton(
-                        text = "Masuk dengan sidik jari",
+                        text = if (viewModel.isBiometricEnabled) "Masuk dengan sidik jari" else "Masuk dengan sidik jari (Nonaktif)",
                         onClick = {
-                            onLoginSuccess()
+                            if (viewModel.isBiometricEnabled) {
+                                viewModel.login("altha@email.com")
+                                onLoginSuccess()
+                            } else {
+                                errorMessage = "Kunci biometrik sedang dinonaktifkan. Silakan masuk menggunakan email dan password."
+                            }
                         },
-                        contentColor = FinForest
+                        contentColor = if (viewModel.isBiometricEnabled) FinForest else FinTextMuted
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
