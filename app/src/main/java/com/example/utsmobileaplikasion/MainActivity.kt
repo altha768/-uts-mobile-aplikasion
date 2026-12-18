@@ -373,6 +373,6 @@ private fun SyncStatusChip(code: Int, label: String, modifier: Modifier = Modifi
 @Composable
 fun FinMatesAppPreview() {
     UtsMobileAplikasionTheme {
-        FinMatesApp()
+        SplashOnboardingScreen(onStartClicked = {})
     }
 }
