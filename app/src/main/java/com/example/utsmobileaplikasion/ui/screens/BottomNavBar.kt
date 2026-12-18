@@ -14,7 +14,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
 import com.example.utsmobileaplikasion.ui.theme.FinGreenPrimary
+import com.example.utsmobileaplikasion.ui.theme.UtsMobileAplikasionTheme
 
 sealed class Screen(val route: String, val title: String) {
     object Splash : Screen("splash", "Splash")
@@ -29,6 +31,9 @@ sealed class Screen(val route: String, val title: String) {
     object Budget : Screen("budget", "Budget")
     object Mates : Screen("mates", "Mates")
     object BuatSplitBill : Screen("buat_split_bill", "Split Bill")
+    object InputCepat : Screen("input_cepat", "Input Cepat")
+    object TagihanRutin : Screen("tagihan_rutin", "Tagihan & Rutin")
+    object SettleUp : Screen("settle_up", "Settle Up")
     object Profil : Screen("profil", "Profil")
 }
 
@@ -91,6 +96,14 @@ fun FinMatesBottomNav(currentRoute: String, onNavigate: (String) -> Unit) {
             onClick = { if (currentRoute != Screen.Mates.route) onNavigate(Screen.Mates.route) },
             colors = NavigationBarItemDefaults.colors(indicatorColor = FinGreenPrimary.copy(alpha = 0.15f))
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun FinMatesBottomNavPreview() {
+    UtsMobileAplikasionTheme {
+        FinMatesBottomNav(currentRoute = "beranda", onNavigate = {})
     }
 }
 

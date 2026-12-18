@@ -1,10 +1,25 @@
 package com.example.utsmobileaplikasion
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -27,7 +42,8 @@ import com.example.utsmobileaplikasion.ui.screens.*
 import com.example.utsmobileaplikasion.ui.theme.UtsMobileAplikasionTheme
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
 
-class MainActivity : ComponentActivity() {
+// FragmentActivity dibutuhkan oleh BiometricPrompt (sidik jari).
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -70,7 +86,12 @@ fun FinMatesApp(viewModel: FinMatesViewModel = viewModel()) {
                 composable(Screen.Splash.route) {
                     SplashOnboardingScreen(
                         onStartClicked = {
-                            navController.navigate(Screen.Login.route) {
+                            // Sesi Firebase tersimpan + biometrik nonaktif -> langsung ke Beranda.
+                            // Biometrik aktif -> lewat layar Login (minta sidik jari).
+                            val destination =
+                                if (viewModel.hasSavedSession && !viewModel.isBiometricEnabled) Screen.Beranda.route
+                                else Screen.Login.route
+                            navController.navigate(destination) {
                                 popUpTo(Screen.Splash.route) { inclusive = true }
                             }
                         }
@@ -100,6 +121,9 @@ fun FinMatesApp(viewModel: FinMatesViewModel = viewModel()) {
                             navController.navigate(Screen.Beranda.route) {
                                 popUpTo(Screen.Login.route) { inclusive = true }
                             }
+                        },
+                        onNavigateToLogin = {
+                            navController.popBackStack()
                         }
                     )
                 }
@@ -203,6 +227,54 @@ fun FinMatesApp(viewModel: FinMatesViewModel = viewModel()) {
                     )
                 }
 
+                // Layer 12: Input Cepat
+                composable(Screen.InputCepat.route) {
+                    InputCepatScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onNavigate = { route ->
+                            navController.navigate(route) {
+                                popUpTo(Screen.Beranda.route) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        currentRoute = currentRoute
+                    )
+                }
+
+                // Layer 13: Tagihan & Rutin
+                composable(Screen.TagihanRutin.route) {
+                    TagihanRutinScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onNavigate = { route ->
+                            navController.navigate(route) {
+                                popUpTo(Screen.Beranda.route) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        currentRoute = currentRoute
+                    )
+                }
+
+                // Layer 14: Settle Up
+                composable(Screen.SettleUp.route) {
+                    SettleUpScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onNavigate = { route ->
+                            navController.navigate(route) {
+                                popUpTo(Screen.Beranda.route) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        currentRoute = currentRoute
+                    )
+                }
+
                 // Layer 10: Buat Split Bill
                 composable(Screen.BuatSplitBill.route) {
                     BuatSplitBillScreen(
@@ -212,7 +284,15 @@ fun FinMatesApp(viewModel: FinMatesViewModel = viewModel()) {
                         },
                         onBack = {
                             navController.popBackStack()
-                        }
+                        },
+                        onNavigate = { route ->
+                            navController.navigate(route) {
+                                popUpTo(Screen.Beranda.route) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        currentRoute = currentRoute
                     )
                 }
 
@@ -240,6 +320,51 @@ fun FinMatesApp(viewModel: FinMatesViewModel = viewModel()) {
                     )
                 }
             }
+
+            // Indikator status sinkronisasi (tersinkron / menunggu / offline) untuk layar setelah login.
+            val showSyncChip = viewModel.hasSavedSession &&
+                currentRoute != Screen.Splash.route &&
+                currentRoute != Screen.Login.route &&
+                currentRoute != Screen.Register.route
+            if (showSyncChip) {
+                SyncStatusChip(
+                    code = viewModel.syncStatusCode,
+                    label = viewModel.syncStatusLabel,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyncStatusChip(code: Int, label: String, modifier: Modifier = Modifier) {
+    val dot = when (code) {
+        0 -> Color(0xFF2E9E5B)
+        1 -> Color(0xFFE0A100)
+        else -> Color(0xFF8A8A8A)
+    }
+    Surface(
+        modifier = modifier
+            .statusBarsPadding()
+            .padding(top = 2.dp),
+        shape = RoundedCornerShape(50),
+        color = Color(0xE6FFFFFF),
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(8.dp)
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(dot)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(text = label, fontSize = 10.sp, color = Color(0xFF333333))
         }
     }
 }

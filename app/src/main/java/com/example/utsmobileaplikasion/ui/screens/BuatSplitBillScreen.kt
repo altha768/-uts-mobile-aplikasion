@@ -1,7 +1,9 @@
 package com.example.utsmobileaplikasion.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -14,262 +16,380 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.utsmobileaplikasion.ui.theme.FinGreenPrimary
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.utsmobileaplikasion.ui.components.FloatingNavBar
+import com.example.utsmobileaplikasion.ui.components.PrimaryButton
+import com.example.utsmobileaplikasion.ui.theme.*
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
-import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BuatSplitBillScreen(
-    viewModel: FinMatesViewModel,
-    onSplitSuccess: () -> Unit,
-    onBack: () -> Unit,
+    viewModel: FinMatesViewModel = viewModel(),
+    onSplitSuccess: () -> Unit = {},
+    onBack: () -> Unit = {},
+    onNavigate: (String) -> Unit = {},
+    currentRoute: String = "buat_split_bill"
 ) {
-    var title by remember { mutableStateOf("Listrik kos") }
-    var totalAmountStr by remember { mutableStateOf("80000") }
-    var splitCount by remember { mutableIntStateOf(4) }
-    var isBagiRata by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var title by remember { mutableStateOf("") }
+    var totalAmountStr by remember { mutableStateOf("") }
+    
+    // Split Category Dropdown ("Bagi rata" vs "Custom")
+    var splitCategory by remember { mutableStateOf("Bagi rata") }
+    var expandedCategoryDropdown by remember { mutableStateOf(false) }
+    val splitCategories = listOf("Bagi rata", "Custom")
 
-    val localeID = Locale.forLanguageTag("id-ID")
+    // Multiple Friend Selection with Search (Max 7 people total including user)
+    val mates = viewModel.mates.value
+    var friendSearchQuery by remember { mutableStateOf("") }
+    var selectedFriends by remember { mutableStateOf(listOf<String>()) }
+    var expandedFriendDropdown by remember { mutableStateOf(false) }
+    val filteredMates = mates.filter { it.name.contains(friendSearchQuery, ignoreCase = true) }
+
+    // Custom amounts if custom split selected
+    var customAmounts by remember { mutableStateOf(mapOf<String, String>()) }
+
+    // Optional Description
+    var description by remember { mutableStateOf("") }
+
+    var alertMsg by remember { mutableStateOf<String?>(null) }
+    var showSuccessDialog by remember { mutableStateOf(false) }
+
     val total = totalAmountStr.toDoubleOrNull() ?: 0.0
-    val perPerson = if (splitCount > 0) total / splitCount else 0.0
+    val totalPeople = selectedFriends.size + 1
+    val equalShare = if (totalPeople > 0) total / totalPeople else 0.0
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = Color(0xFFFAFAFA),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            // Header with back button
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Text(text = "‹", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Buat Split Bill",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF222222)
-                    )
-                }
-            }
+    val userAmt = if (splitCategory == "Bagi rata") equalShare else (customAmounts["Kamu"]?.toDoubleOrNull() ?: equalShare)
+    val friendAmt = if (splitCategory == "Bagi rata") equalShare else (customAmounts[selectedFriends.firstOrNull() ?: ""]?.toDoubleOrNull() ?: equalShare)
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                if (errorMessage != null) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFDE8E8)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = errorMessage ?: "",
-                            color = Color(0xFFD9534F),
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-
-                // Judul Tagihan Card
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = "Judul tagihan", fontSize = 12.sp, color = Color(0xFF777777))
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = title,
-                            onValueChange = { title = it },
-                            placeholder = { Text("Contoh: Listrik kos") },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = FinGreenPrimary,
-                                unfocusedBorderColor = Color(0xFFE0E0E0)
-                            ),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                    }
-                }
-
-                // Total Nominal Card
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = "Total nominal", fontSize = 12.sp, color = Color(0xFF777777))
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = totalAmountStr,
-                            onValueChange = { totalAmountStr = it },
-                            prefix = { Text("Rp ", fontWeight = FontWeight.Bold) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = FinGreenPrimary,
-                                unfocusedBorderColor = Color(0xFFE0E0E0)
-                            ),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                    }
-                }
-
-                // Toggle Bagi Rata vs Custom
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFFEEEEEE), RoundedCornerShape(12.dp))
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Button(
-                        onClick = { isBagiRata = true },
-                        modifier = Modifier.weight(1f).height(40.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isBagiRata) FinGreenPrimary else Color.Transparent
-                        ),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(
-                            text = "Bagi rata",
-                            color = if (isBagiRata) Color.White else Color(0xFF555555),
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp
-                        )
-                    }
-
-                    Button(
-                        onClick = { isBagiRata = false },
-                        modifier = Modifier.weight(1f).height(40.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (!isBagiRata) FinGreenPrimary else Color.Transparent
-                        ),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(
-                            text = "Custom",
-                            color = if (!isBagiRata) Color.White else Color(0xFF555555),
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp
-                        )
-                    }
-                }
-
-                // Info Badge
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFFE8F5E9)
-                ) {
-                    val formattedPerPerson = String.format(localeID, "%,.0f", perPerson).replace(',', '.')
-                    Text(
-                        text = "$splitCount orang · Rp $formattedPerPerson/orang",
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2E7D32)
-                    )
-                }
-
-                // Participants List Card
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        ListOfParticipants(perPerson, localeID)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Kirim Tagihan Button
+    // Alert Dialog
+    if (alertMsg != null) {
+        AlertDialog(
+            onDismissRequest = { alertMsg = null },
+            title = { Text("Peringatan", fontWeight = FontWeight.Bold, color = FinExpense) },
+            text = { Text(alertMsg ?: "", fontSize = 14.sp, color = FinForest) },
+            confirmButton = {
                 Button(
-                    onClick = {
-                        if (title.isBlank() || total <= 0) {
-                            errorMessage = "Judul dan total nominal harus valid!"
-                        } else {
-                            viewModel.addSplitBill(title, total, splitCount)
-                            onSplitSuccess()
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = FinGreenPrimary),
+                    onClick = { alertMsg = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(text = "Kirim Tagihan", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("OK", color = Color.White, fontWeight = FontWeight.Bold)
                 }
-            }
-        }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
     }
-}
 
-@Composable
-fun ListOfParticipants(perPerson: Double, localeID: Locale) {
-    val participants = listOf(
-        Triple("Kamu", Color(0xFF2E7D32), Color.White),
-        Triple("Budi", Color(0xFF1565C0), Color.White),
-        Triple("Dina", Color(0xFF8D6E63), Color.White),
-        Triple("Raka", Color(0xFF512DA8), Color.White)
-    )
-
-    participants.forEach { (name, bg, fg) ->
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(bg, CircleShape),
-                    contentAlignment = Alignment.Center
+    // Success Pop-up Dialog
+    if (showSuccessDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showSuccessDialog = false
+                onSplitSuccess()
+            },
+            title = { Text("Berhasil", fontWeight = FontWeight.Bold, color = FinForest) },
+            text = { Text("Split bill berhasil dibuat!", fontSize = 14.sp, color = FinForest) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSuccessDialog = false
+                        onSplitSuccess()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(
-                        text = name.take(1),
-                        color = fg,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("OK", color = Color.White, fontWeight = FontWeight.Bold)
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(text = name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFF222222))
-            }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
 
-            val amountStr = String.format(localeID, "%,.0f", perPerson).replace(',', '.')
-            Text(
-                text = "Rp $amountStr",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF222222)
+    Scaffold(
+        bottomBar = {
+            FloatingNavBar(
+                currentRoute = currentRoute,
+                onNavigate = onNavigate,
+                onFabClick = { onNavigate(Screen.TambahTransaksi.route) }
             )
+        },
+        containerColor = FinCream
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "🧾 Buat Split Bill",
+                            color = FinForest,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        TextButton(onClick = onBack) {
+                            Text("Kembali", color = FinForest, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = FinCardWhite),
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            // Judul Tagihan
+                            OutlinedTextField(
+                                value = title,
+                                onValueChange = { title = it },
+                                label = { Text("Judul Tagihan") },
+                                placeholder = { Text("Contoh: Listrik kos") },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+
+                            // Total Nominal
+                            OutlinedTextField(
+                                value = totalAmountStr,
+                                onValueChange = { totalAmountStr = it },
+                                label = { Text("Total Nominal (Rp)") },
+                                placeholder = { Text("80000") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+
+                            // Split Category Dropdown ("Bagi rata" vs "Custom")
+                            ExposedDropdownMenuBox(
+                                expanded = expandedCategoryDropdown,
+                                onExpandedChange = { expandedCategoryDropdown = !expandedCategoryDropdown }
+                            ) {
+                                OutlinedTextField(
+                                    value = splitCategory,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Kategori Split") },
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCategoryDropdown) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = expandedCategoryDropdown,
+                                    onDismissRequest = { expandedCategoryDropdown = false }
+                                ) {
+                                    splitCategories.forEach { cat ->
+                                        DropdownMenuItem(
+                                            text = { Text(cat) },
+                                            onClick = {
+                                                splitCategory = cat
+                                                expandedCategoryDropdown = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Friend Selection Dropdown with Search (Up to 7 people total including user)
+                            ExposedDropdownMenuBox(
+                                expanded = expandedFriendDropdown,
+                                onExpandedChange = { expandedFriendDropdown = !expandedFriendDropdown }
+                            ) {
+                                OutlinedTextField(
+                                    value = if (selectedFriends.isEmpty()) "Pilih Teman" else "${selectedFriends.size} teman dipilih",
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Pilih Teman") },
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedFriendDropdown) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = expandedFriendDropdown,
+                                    onDismissRequest = { expandedFriendDropdown = false }
+                                ) {
+                                    OutlinedTextField(
+                                        value = friendSearchQuery,
+                                        onValueChange = { friendSearchQuery = it },
+                                        placeholder = { Text("Cari teman...") },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(8.dp),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    filteredMates.forEach { mate ->
+                                        val pureName = mate.name.substringBefore(" - ").trim()
+                                        val isSelected = selectedFriends.contains(pureName)
+                                        DropdownMenuItem(
+                                            text = {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Surface(
+                                                            shape = CircleShape,
+                                                            color = FinForest,
+                                                            modifier = Modifier.size(28.dp)
+                                                        ) {
+                                                            Box(contentAlignment = Alignment.Center) {
+                                                                Text(
+                                                                    text = pureName.take(1).uppercase(),
+                                                                    color = Color.White,
+                                                                    fontSize = 12.sp,
+                                                                    fontWeight = FontWeight.Bold
+                                                                )
+                                                            }
+                                                        }
+                                                        Spacer(modifier = Modifier.width(10.dp))
+                                                        Text(pureName, fontWeight = FontWeight.Medium)
+                                                    }
+                                                    if (isSelected) {
+                                                        Text("✓", color = FinIncome, fontWeight = FontWeight.Bold)
+                                                    }
+                                                }
+                                            },
+                                            onClick = {
+                                                if (isSelected) {
+                                                    selectedFriends = selectedFriends - pureName
+                                                } else {
+                                                    if (selectedFriends.size < 6) {
+                                                        selectedFriends = selectedFriends + pureName
+                                                    } else {
+                                                        alertMsg = "Maksimal total 7 orang (Kamu + 6 teman)!"
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Once friends are selected, show payment amount fields for user and each friend
+                            if (selectedFriends.isNotEmpty()) {
+                                Card(
+                                    colors = CardDefaults.cardColors(containerColor = FinCream),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Text(text = "Rincian Pembayaran ($totalPeople Orang):", fontWeight = FontWeight.Bold, color = FinForest, fontSize = 13.sp)
+
+                                        // User amount
+                                        val userAmt = if (splitCategory == "Bagi rata") equalShare else (customAmounts["Kamu"]?.toDoubleOrNull() ?: equalShare)
+                                        if (splitCategory == "Bagi rata") {
+                                            OutlinedTextField(
+                                                value = "Rp ${userAmt.toInt()}",
+                                                onValueChange = {},
+                                                readOnly = true,
+                                                label = { Text("Bagian Anda (Kamu)") },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                        } else {
+                                            OutlinedTextField(
+                                                value = customAmounts["Kamu"] ?: "",
+                                                onValueChange = { customAmounts = customAmounts + ("Kamu" to it) },
+                                                label = { Text("Bagian Anda (Kamu)") },
+                                                placeholder = { Text("Nominal...") },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                modifier = Modifier.fillMaxWidth(),
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                        }
+
+                                        // Friends amounts
+                                        selectedFriends.forEach { friend ->
+                                            val friendAmt = if (splitCategory == "Bagi rata") equalShare else (customAmounts[friend]?.toDoubleOrNull() ?: equalShare)
+                                            if (splitCategory == "Bagi rata") {
+                                                OutlinedTextField(
+                                                    value = "Rp ${friendAmt.toInt()}",
+                                                    onValueChange = {},
+                                                    readOnly = true,
+                                                    label = { Text("Bagian $friend") },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    shape = RoundedCornerShape(10.dp)
+                                                )
+                                            } else {
+                                                OutlinedTextField(
+                                                    value = customAmounts[friend] ?: "",
+                                                    onValueChange = { customAmounts = customAmounts + (friend to it) },
+                                                    label = { Text("Bagian $friend") },
+                                                    placeholder = { Text("Nominal...") },
+                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    shape = RoundedCornerShape(10.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Optional Description field
+                            OutlinedTextField(
+                                value = description,
+                                onValueChange = { description = it },
+                                label = { Text("Deskripsi Tagihan (Opsional)") },
+                                placeholder = { Text("Catatan tambahan...") },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            // Simpan Button
+                            PrimaryButton(
+                                text = "Simpan",
+                                onClick = {
+                                    if (title.isBlank() || total <= 0 || selectedFriends.isEmpty()) {
+                                        alertMsg = "Judul, total nominal, dan minimal 1 teman wajib diisi!"
+                                    } else {
+                                        val friendsJoined = selectedFriends.joinToString(", ")
+                                        viewModel.addSplitBillCustom(title, total, splitCategory, friendsJoined, userAmt, equalShare, description)
+                                        showSuccessDialog = true
+                                    }
+                                },
+                                containerColor = FinForest,
+                                contentColor = Color.White
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    Spacer(modifier = Modifier.height(120.dp))
+                }
+            }
         }
     }
 }
-

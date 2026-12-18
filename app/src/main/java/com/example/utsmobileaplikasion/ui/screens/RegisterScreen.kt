@@ -1,6 +1,7 @@
 package com.example.utsmobileaplikasion.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,21 +13,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.utsmobileaplikasion.ui.theme.FinGreenPrimary
+import com.example.utsmobileaplikasion.ui.theme.UtsMobileAplikasionTheme
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
 
 @Composable
 fun RegisterScreen(
-    viewModel: FinMatesViewModel,
-    onRegisterSuccess: () -> Unit
+    viewModel: FinMatesViewModel = viewModel(),
+    onRegisterSuccess: () -> Unit = {},
+    onNavigateToLogin: () -> Unit = {}
 ) {
-    var name by remember { mutableStateOf("Altha") }
-    var email by remember { mutableStateOf("altha@email.com") }
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var university by remember { mutableStateOf("UMN") }
+    var university by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -116,13 +122,21 @@ fun RegisterScreen(
                 // Register Button
                 Button(
                     onClick = {
-                        if (name.isBlank() || email.isBlank() || password.isBlank()) {
+                        if (isLoading) {
+                            // sedang memproses, abaikan klik berikutnya
+                        } else if (name.isBlank() || email.isBlank() || password.isBlank()) {
                             errorMessage = "Nama, email, dan password wajib diisi!"
                         } else if (!email.contains("@")) {
                             errorMessage = "Format email tidak valid!"
+                        } else if (password.length < 6) {
+                            errorMessage = "Password minimal 6 karakter!"
                         } else {
-                            viewModel.register(name, email)
-                            onRegisterSuccess()
+                            isLoading = true
+                            errorMessage = null
+                            viewModel.signUp(name.trim(), email.trim(), password, university.trim()) { error ->
+                                isLoading = false
+                                if (error == null) onRegisterSuccess() else errorMessage = error
+                            }
                         }
                     },
                     modifier = Modifier
@@ -131,9 +145,55 @@ fun RegisterScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = FinGreenPrimary),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text(text = "Daftar", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(text = if (isLoading) "Memproses..." else "Daftar", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Kembali Button (White)
+                Button(
+                    onClick = onNavigateToLogin,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = FinGreenPrimary
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
+                ) {
+                    Text(text = "Kembali", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "Sudah punya akun? ",
+                        fontSize = 14.sp,
+                        color = Color(0xFF666666)
+                    )
+                    Text(
+                        text = "Masuk",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = FinGreenPrimary,
+                        modifier = Modifier.clickable { onNavigateToLogin() }
+                    )
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun RegisterScreenPreview() {
+    UtsMobileAplikasionTheme {
+        RegisterScreen()
     }
 }

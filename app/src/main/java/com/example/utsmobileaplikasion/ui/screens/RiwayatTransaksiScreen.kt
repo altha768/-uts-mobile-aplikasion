@@ -19,14 +19,15 @@ import com.example.utsmobileaplikasion.model.TransactionType
 import com.example.utsmobileaplikasion.ui.components.FloatingNavBar
 import com.example.utsmobileaplikasion.ui.theme.*
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.Locale
 
 @Composable
 fun RiwayatTransaksiScreen(
-    viewModel: FinMatesViewModel,
-    onNavigateToDetail: (String) -> Unit,
-    onNavigate: (String) -> Unit,
-    currentRoute: String
+    viewModel: FinMatesViewModel = viewModel(),
+    onNavigateToDetail: (String) -> Unit = {},
+    onNavigate: (String) -> Unit = {},
+    currentRoute: String = "riwayat"
 ) {
     val transactions = viewModel.transactions.value
     val localeID = Locale.forLanguageTag("id-ID")
@@ -47,8 +48,8 @@ fun RiwayatTransaksiScreen(
                 else -> true
             }
             val matchesPeriod = when (selectedPeriod) {
-                "Hari ini" -> tx.date.equals("Hari ini", ignoreCase = true)
-                "Kemarin" -> tx.date.equals("Kemarin", ignoreCase = true)
+                "Hari ini" -> tx.date.contains("Hari ini", ignoreCase = true)
+                "Kemarin" -> tx.date.contains("Kemarin", ignoreCase = true)
                 else -> true
             }
             matchesQuery && matchesFilter && matchesPeriod
@@ -67,7 +68,6 @@ fun RiwayatTransaksiScreen(
     val totalIncome = remember(transactions) { transactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount } }
     val totalExpense = remember(transactions) { transactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount } }
 
-    // Dialog: Urutan & Periode Waktu (Tampil saat ikon Jam 🕒 diklik)
     if (showSortFilterDialog) {
         AlertDialog(
             onDismissRequest = { showSortFilterDialog = false },
@@ -82,7 +82,6 @@ fun RiwayatTransaksiScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    // Section 1: Urutan Transaksi
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Urutan Transaksi", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = FinForest)
                         val sortOptions = listOf("Terbaru", "Terlama", "Jumlah Terbesar", "Jumlah Terkecil")
@@ -115,7 +114,6 @@ fun RiwayatTransaksiScreen(
 
                     HorizontalDivider(color = FinCream)
 
-                    // Section 2: Periode Waktu
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Filter Waktu", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = FinForest)
                         Row(
@@ -181,7 +179,6 @@ fun RiwayatTransaksiScreen(
             ) {
                 item {
                     Spacer(modifier = Modifier.height(12.dp))
-                    // Header
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -194,7 +191,6 @@ fun RiwayatTransaksiScreen(
                             fontWeight = FontWeight.Bold
                         )
 
-                        // Clock Icon Surface with active sort highlight
                         val isCustomActive = selectedSort != "Terbaru" || selectedPeriod != "Semua"
                         Surface(
                             shape = CircleShape,
@@ -212,7 +208,6 @@ fun RiwayatTransaksiScreen(
                 }
 
                 item {
-                    // Search Bar
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
@@ -231,7 +226,6 @@ fun RiwayatTransaksiScreen(
                 }
 
                 item {
-                    // Filter Chips
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -257,7 +251,6 @@ fun RiwayatTransaksiScreen(
                 }
 
                 item {
-                    // Summary Cards
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -346,14 +339,28 @@ fun RiwayatTransactionCard(tx: TransactionItem, localeID: Locale, onClick: () ->
             .clickable { onClick() },
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            val prefix = if (tx.type == TransactionType.INCOME) "+" else "-"
+            val color = if (tx.type == TransactionType.INCOME) FinIncome else FinExpense
+            val formattedAmount = "$prefix${String.format(localeID, "%,.0f", tx.amount).replace(',', '.')}"
+
+            // Nominal di atas transaksinya
+            Text(
+                text = formattedAmount,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = color
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 val (tileColor, iconEmoji) = when (tx.category.lowercase()) {
                     "makan" -> MakanTile to "🍜"
                     "transport" -> TransportTile to "🚗"
@@ -364,13 +371,13 @@ fun RiwayatTransactionCard(tx: TransactionItem, localeID: Locale, onClick: () ->
                 Surface(
                     shape = CircleShape,
                     color = tileColor,
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(text = iconEmoji, fontSize = 20.sp)
+                        Text(text = iconEmoji, fontSize = 18.sp)
                     }
                 }
-                Spacer(modifier = Modifier.width(14.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
                         text = tx.title,
@@ -386,15 +393,6 @@ fun RiwayatTransactionCard(tx: TransactionItem, localeID: Locale, onClick: () ->
                     )
                 }
             }
-            val prefix = if (tx.type == TransactionType.INCOME) "+" else "-"
-            val color = if (tx.type == TransactionType.INCOME) FinIncome else FinExpense
-            val formattedAmount = "$prefix${String.format(localeID, "%,.0f", tx.amount).replace(',', '.')}"
-            Text(
-                text = formattedAmount,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
         }
     }
 }

@@ -17,13 +17,14 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.utsmobileaplikasion.ui.theme.UtsMobileAplikasionTheme
 
 @Composable
 fun SplashOnboardingScreen(
     onStartClicked: () -> Unit,
-    onLoginClick: () -> Unit = onStartClicked,
 ) {
     val limeColor = Color(0xFFC6F454)
 
@@ -306,29 +307,19 @@ fun SplashOnboardingScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = "Sudah punya akun? ",
-                        fontSize = 13.sp,
-                        color = Color(0xFFB0BEC5),
-                    )
-                    Text(
-                        text = "Masuk",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        modifier = Modifier.clickable(onClick = onLoginClick),
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun SplashOnboardingScreenPreview() {
+    UtsMobileAplikasionTheme {
+        SplashOnboardingScreen(
+            onStartClicked = {}
+        )
     }
 }
 

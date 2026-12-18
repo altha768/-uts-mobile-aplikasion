@@ -12,23 +12,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.utsmobileaplikasion.model.TransactionType
-import com.example.utsmobileaplikasion.ui.theme.FinGreenPrimary
+import com.example.utsmobileaplikasion.ui.theme.*
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.Locale
 
 @Composable
 fun DetailTransaksiScreen(
-    viewModel: FinMatesViewModel,
-    transactionId: String,
-    onBack: () -> Unit,
-    onDeleted: () -> Unit
+    viewModel: FinMatesViewModel = viewModel(),
+    transactionId: String = "1",
+    onBack: () -> Unit = {},
+    onDeleted: () -> Unit = {}
 ) {
     val transaction = viewModel.transactions.value.find { it.id == transactionId }
-    val localeID = Locale("id", "ID")
+    val localeID = Locale.forLanguageTag("id-ID")
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFFFAFAFA)
+        color = FinCream
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -38,7 +40,7 @@ fun DetailTransaksiScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(110.dp)
-                    .background(FinGreenPrimary)
+                    .background(FinForest)
                     .padding(horizontal = 24.dp, vertical = 16.dp),
                 contentAlignment = Alignment.BottomStart
             ) {
@@ -57,15 +59,16 @@ fun DetailTransaksiScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (transaction == null) {
-                    Text(text = "Transaksi tidak ditemukan.", color = Color.Gray, fontSize = 16.sp)
+                    Text(text = "Transaksi tidak ditemukan.", color = FinTextMuted, fontSize = 16.sp)
                     Button(onClick = onBack) {
                         Text("Kembali")
                     }
                 } else {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        colors = CardDefaults.cardColors(containerColor = FinCardWhite),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         Column(
                             modifier = Modifier
@@ -73,26 +76,26 @@ fun DetailTransaksiScreen(
                                 .padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(text = "Judul / Catatan", fontSize = 13.sp, color = Color.Gray)
-                            Text(text = transaction.title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF222222))
+                            Text(text = "Judul / Catatan", fontSize = 13.sp, color = FinTextMuted)
+                            Text(text = transaction.title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = FinForest)
 
-                            HorizontalDivider()
+                            HorizontalDivider(color = FinBorderInput)
 
-                            Text(text = "Nominal", fontSize = 13.sp, color = Color.Gray)
+                            Text(text = "Nominal", fontSize = 13.sp, color = FinTextMuted)
                             val prefix = if (transaction.type == TransactionType.INCOME) "+" else "-"
-                            val color = if (transaction.type == TransactionType.INCOME) Color(0xFF5CB85C) else Color(0xFFD9534F)
+                            val color = if (transaction.type == TransactionType.INCOME) FinIncome else FinExpense
                             val formattedAmount = "$prefix Rp ${String.format(localeID, "%,.0f", transaction.amount).replace(',', '.')}"
                             Text(text = formattedAmount, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = color)
 
-                            HorizontalDivider()
+                            HorizontalDivider(color = FinBorderInput)
 
-                            Text(text = "Kategori", fontSize = 13.sp, color = Color.Gray)
-                            Text(text = transaction.category, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color(0xFF222222))
+                            Text(text = "Kategori", fontSize = 13.sp, color = FinTextMuted)
+                            Text(text = transaction.category, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = FinForest)
 
-                            HorizontalDivider()
+                            HorizontalDivider(color = FinBorderInput)
 
-                            Text(text = "Tanggal", fontSize = 13.sp, color = Color.Gray)
-                            Text(text = transaction.date, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color(0xFF222222))
+                            Text(text = "Tanggal", fontSize = 13.sp, color = FinTextMuted)
+                            Text(text = transaction.date, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = FinForest)
                         }
                     }
 
@@ -106,10 +109,10 @@ fun DetailTransaksiScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD9534F)),
-                        shape = RoundedCornerShape(10.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = FinExpense),
+                        shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text(text = "Hapus Transaksi", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "Hapus Transaksi", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
 
                     OutlinedButton(
@@ -117,12 +120,20 @@ fun DetailTransaksiScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text(text = "Kembali", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text(text = "Kembali", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = FinForest)
                     }
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun DetailTransaksiScreenPreview() {
+    UtsMobileAplikasionTheme {
+        DetailTransaksiScreen()
     }
 }

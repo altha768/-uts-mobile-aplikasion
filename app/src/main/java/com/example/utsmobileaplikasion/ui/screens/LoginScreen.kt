@@ -14,27 +14,58 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.utsmobileaplikasion.ui.components.AppTextField
 import com.example.utsmobileaplikasion.ui.components.OutlineButton
 import com.example.utsmobileaplikasion.ui.components.PrimaryButton
 import com.example.utsmobileaplikasion.ui.theme.*
+import com.example.utsmobileaplikasion.util.BiometricHelper
+import com.example.utsmobileaplikasion.util.findFragmentActivity
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
 
 @Composable
 fun LoginScreen(
-    viewModel: FinMatesViewModel,
-    onLoginSuccess: () -> Unit,
-    onNavigateToRegister: () -> Unit
+    viewModel: FinMatesViewModel = viewModel(),
+    onLoginSuccess: () -> Unit = {},
+    onNavigateToRegister: () -> Unit = {}
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var alertMessage by remember { mutableStateOf<String?>(null) }
     val scrollState = rememberScrollState()
+
+    if (alertMessage != null) {
+        AlertDialog(
+            onDismissRequest = { alertMessage = null },
+            title = {
+                Text("Informasi", fontWeight = FontWeight.Bold, color = FinForest)
+            },
+            text = {
+                Text(alertMessage ?: "", fontSize = 14.sp, color = FinForest)
+            },
+            confirmButton = {
+                Button(
+                    onClick = { alertMessage = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("OK", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -149,7 +180,7 @@ fun LoginScreen(
                         value = email,
                         onValueChange = { email = it; errorMessage = null },
                         label = "Email",
-                        placeholder = "altha@email.com",
+                        placeholder = "",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
                     )
 
@@ -158,7 +189,7 @@ fun LoginScreen(
                         value = password,
                         onValueChange = { password = it; errorMessage = null },
                         label = "Password",
-                        placeholder = "********",
+                        placeholder = "",
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                     )
@@ -174,7 +205,14 @@ fun LoginScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = FinForest,
                             modifier = Modifier.clickable {
-                                errorMessage = "Instruksi reset password dikirim ke email."
+                                val isEmailValid = email.isNotBlank() && email.contains("@")
+                                if (isEmailValid) {
+                                    viewModel.sendPasswordReset(email.trim()) { message ->
+                                        alertMessage = message
+                                    }
+                                } else {
+                                    alertMessage = "Email belum valid! Masukkan email yang valid terlebih dahulu untuk mereset password."
+                                }
                             }
                         )
                     }
@@ -183,15 +221,20 @@ fun LoginScreen(
 
                     // Masuk button
                     PrimaryButton(
-                        text = "Masuk",
+                        text = if (isLoading) "Memproses..." else "Masuk",
                         onClick = {
-                            if (email.isBlank() || password.isBlank()) {
+                            if (isLoading) {
+                                // sedang memproses, abaikan klik berikutnya
+                            } else if (email.isBlank() || password.isBlank()) {
                                 errorMessage = "Email dan password wajib diisi!"
                             } else if (!email.contains("@")) {
                                 errorMessage = "Format email tidak valid!"
                             } else {
-                                viewModel.login(email)
-                                onLoginSuccess()
+                                isLoading = true
+                                viewModel.signIn(email.trim(), password) { error ->
+                                    isLoading = false
+                                    if (error == null) onLoginSuccess() else errorMessage = error
+                                }
                             }
                         },
                         containerColor = FinForest,
@@ -200,13 +243,23 @@ fun LoginScreen(
 
                     // Masuk dengan sidik jari outline button
                     OutlineButton(
-                        text = if (viewModel.isBiometricEnabled) "Masuk dengan sidik jari" else "Masuk dengan sidik jari (Nonaktif)",
+                        text = if (viewModel.hasSavedSession && viewModel.isBiometricEnabled) "Masuk dengan sidik jari" else "Masuk dengan sidik jari (Nonaktif)",
                         onClick = {
-                            if (viewModel.isBiometricEnabled) {
-                                viewModel.login("altha@email.com")
-                                onLoginSuccess()
-                            } else {
-                                errorMessage = "Kunci biometrik sedang dinonaktifkan. Silakan masuk menggunakan email dan password."
+                            val activity = context.findFragmentActivity()
+                            when {
+                                !viewModel.hasSavedSession ->
+                                    errorMessage = "Masuk dengan email dan password sekali dulu, setelah itu sidik jari bisa dipakai saat membuka aplikasi."
+                                !viewModel.isBiometricEnabled ->
+                                    errorMessage = "Kunci biometrik sedang dinonaktifkan. Aktifkan di Profil, atau masuk menggunakan email dan password."
+                                activity == null ->
+                                    errorMessage = "Sidik jari tidak bisa dibuka dari layar ini."
+                                else -> BiometricHelper.authenticate(
+                                    activity = activity,
+                                    title = "Masuk ke FinMates",
+                                    subtitle = "Tempelkan jari untuk membuka akun ${viewModel.currentUserEmail}",
+                                    onSuccess = { onLoginSuccess() },
+                                    onError = { message -> errorMessage = message }
+                                )
                             }
                         },
                         contentColor = if (viewModel.isBiometricEnabled) FinForest else FinTextMuted
@@ -237,5 +290,13 @@ fun LoginScreen(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun LoginScreenPreview() {
+    UtsMobileAplikasionTheme {
+        LoginScreen()
     }
 }

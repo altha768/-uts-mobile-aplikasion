@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.utsmobileaplikasion.ui.theme.*
+import androidx.compose.ui.tooling.preview.Preview
 import java.util.Locale
 
 @Composable
@@ -29,21 +30,21 @@ fun FloatingNavBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Floating Nav Pill (width 300.dp, height 68.dp, radius 26.dp, Forest color)
+            // Floating Nav Pill (flexible weight(1f), height 64.dp)
             Surface(
                 modifier = Modifier
-                    .width(300.dp)
-                    .height(68.dp),
-                shape = RoundedCornerShape(26.dp),
-                color = FinForest,
+                    .weight(1f)
+                    .height(64.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = FinForestCardBg,
                 shadowElevation = 8.dp
             ) {
                 Row(
@@ -57,8 +58,7 @@ fun FloatingNavBar(
                         Triple("beranda", "Beranda", "🏠"),
                         Triple("riwayat", "Riwayat", "⏱️"),
                         Triple("budget", "Budget", "📊"),
-                        Triple("mates", "Mates", "👥"),
-                        Triple("profil", "Profil", "👤")
+                        Triple("mates", "Mates", "👥")
                     )
 
                     for ((route, label, icon) in tabs) {
@@ -67,50 +67,52 @@ fun FloatingNavBar(
                             Surface(
                                 modifier = Modifier
                                     .height(46.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable { onNavigate(route) },
                                 color = FinLime,
-                                shape = RoundedCornerShape(18.dp)
+                                shape = RoundedCornerShape(16.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    Text(text = icon, fontSize = 18.sp)
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(text = icon, fontSize = 16.sp)
+                                    Spacer(modifier = Modifier.width(3.dp))
                                     Text(
                                         text = label,
-                                        fontSize = 12.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = FinForest
+                                        color = Color(0xFF123524)
                                     )
                                 }
                             }
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(16.dp))
                                     .clickable { onNavigate(route) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = icon, fontSize = 20.sp, color = FinInactiveNavIcon)
+                                Text(
+                                    text = icon,
+                                    fontSize = 18.sp,
+                                    color = Color(0xFFCBD5E1)
+                                )
                             }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            // Separate FAB on right (68x68, radius 26, Lime color, "+" Forest icon)
+            // Separate FAB on right (64x64, radius 24, Lime color, "+" Forest icon)
             Surface(
                 modifier = Modifier
-                    .size(68.dp)
-                    .clip(RoundedCornerShape(26.dp))
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(24.dp))
                     .clickable { onFabClick() },
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = FinLime,
                 shadowElevation = 8.dp
             ) {
@@ -120,9 +122,9 @@ fun FloatingNavBar(
                 ) {
                     Text(
                         text = "+",
-                        fontSize = 32.sp,
+                        fontSize = 28.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = FinForest
+                        color = Color(0xFF123524)
                     )
                 }
             }
@@ -134,37 +136,54 @@ fun FloatingNavBar(
 fun BalanceCard(
     balance: Double,
     subtitle: String = "Aman Rp 159.150/hari · 20 hari lagi",
-    localeID: Locale = Locale.forLanguageTag("id-ID")
+    localeID: Locale = Locale.forLanguageTag("id-ID"),
+    onTopUpClick: () -> Unit = {}
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = FinForest),
+        colors = CardDefaults.cardColors(containerColor = FinForestCardBg),
         shape = RoundedCornerShape(30.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(176.dp),
+            .height(180.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
+                .padding(20.dp)
         ) {
             Column(
                 modifier = Modifier.align(Alignment.TopStart),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = "Sisa uang bulan ini",
                     color = FinTextForestSecondary,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = "Rp ${String.format(localeID, "%,.0f", balance).replace(',', '.')}",
-                    color = FinTextForestPrimary,
-                    fontSize = 32.sp,
+                    color = Color.White,
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
+            }
+
+            // Top Up Button
+            Button(
+                onClick = onTopUpClick,
+                colors = ButtonDefaults.buttonColors(containerColor = FinLime),
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .height(36.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = "💳 ", fontSize = 12.sp)
+                    Text(text = "+ Top Up", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF123524))
+                }
             }
 
             Box(
@@ -176,7 +195,7 @@ fun BalanceCard(
             ) {
                 Text(
                     text = subtitle,
-                    color = FinTextForestPrimary,
+                    color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -230,38 +249,42 @@ fun DebtCard(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = title,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     color = FinTextMuted,
                     fontWeight = FontWeight.Medium
                 )
-                Text(
-                    text = amount,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor
-                )
-            }
-            if (actionText != null && onActionClick != null) {
-                Button(
-                    onClick = onActionClick,
-                    colors = ButtonDefaults.buttonColors(containerColor = textColor),
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Text(text = actionText, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                if (actionText != null && onActionClick != null) {
+                    Button(
+                        onClick = onActionClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = textColor),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.height(30.dp)
+                    ) {
+                        Text(text = actionText, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
                 }
             }
+            // Nominal di bawah kotak
+            Text(
+                text = amount,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = textColor
+            )
         }
     }
 }
@@ -351,6 +374,12 @@ fun DonutProgress(
     modifier: Modifier = Modifier,
     size: androidx.compose.ui.unit.Dp = 72.dp
 ) {
+    val progressColor = when {
+        percentage > 80 -> FinExpense
+        percentage >= 50 -> Color(0xFFFFB300)
+        else -> Color(0xFF4CAF50)
+    }
+
     Box(
         modifier = modifier
             .size(size)
@@ -360,7 +389,7 @@ fun DonutProgress(
         CircularProgressIndicator(
             progress = { percentage / 100f },
             modifier = Modifier.fillMaxSize(),
-            color = FinForest,
+            color = progressColor,
             trackColor = FinProgressTrack,
             strokeWidth = 8.dp
         )
@@ -370,5 +399,29 @@ fun DonutProgress(
             fontWeight = FontWeight.Bold,
             color = FinForest
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun BalanceCardPreview() {
+    UtsMobileAplikasionTheme {
+        BalanceCard(balance = 3183000.0)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun QuickActionTilePreview() {
+    UtsMobileAplikasionTheme {
+        QuickActionTile(icon = "➕", label = "Catat", backgroundColor = QuickCatat, onClick = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun DebtCardPreview() {
+    UtsMobileAplikasionTheme {
+        DebtCard(title = "Kamu ditagih", amount = "Rp 15.000", textColor = FinExpense, actionText = "Bayar", onActionClick = {})
     }
 }

@@ -5,15 +5,19 @@ import androidx.compose.ui.graphics.Color
 
 val FinCream: Color
     @Composable
-    get() = if (LocalDarkTheme.current) Color(0xFF121B16) else Color(0xFFF4F1EA)
+    get() = if (LocalDarkTheme.current) Color(0xFF0F172A) else Color(0xFFF4F1EA)
 
 val FinForest: Color
     @Composable
-    get() = if (LocalDarkTheme.current) Color(0xFF1E3A2B) else Color(0xFF123524)
+    get() = if (LocalDarkTheme.current) Color(0xFFF8FAFC) else Color(0xFF123524)
+
+val FinForestCardBg: Color
+    @Composable
+    get() = if (LocalDarkTheme.current) Color(0xFF142E21) else Color(0xFF123524)
 
 val FinGreenPrimary: Color
     @Composable
-    get() = if (LocalDarkTheme.current) Color(0xFF1E3A2B) else Color(0xFF123524)
+    get() = if (LocalDarkTheme.current) Color(0xFF10B981) else Color(0xFF123524)
 
 val FinLime = Color(0xFFD4FF5A)
 
@@ -23,26 +27,49 @@ val FinTextMuted: Color
 
 val FinCardWhite: Color
     @Composable
-    get() = if (LocalDarkTheme.current) Color(0xFF1E2B23) else Color(0xFFFFFFFF)
+    get() = if (LocalDarkTheme.current) Color(0xFF1E293B) else Color(0xFFFFFFFF)
 
 val FinBorderInput: Color
     @Composable
     get() = if (LocalDarkTheme.current) Color(0xFF334155) else Color(0xFFD5D9CF)
 
-val FinTextForestSecondary = Color(0xFFB7D0C1)
-val FinTextForestPrimary = Color(0xFFFFFFFF)
+val FinTextForestSecondary: Color
+    @Composable
+    get() = if (LocalDarkTheme.current) Color(0xFFCBD5E1) else Color(0xFFB7D0C1)
+
+val FinTextForestPrimary: Color
+    @Composable
+    get() = Color(0xFFFFFFFF)
+
 val FinInactiveNavIcon = Color(0xFFA9C2B3)
-val FinExpense = Color(0xFFC2410C)
-val FinIncome = Color(0xFF2F7D32)
+
+val FinExpense: Color
+    @Composable
+    get() = if (LocalDarkTheme.current) Color(0xFFF87171) else Color(0xFFC2410C)
+
+val FinIncome: Color
+    @Composable
+    get() = if (LocalDarkTheme.current) Color(0xFF34D399) else Color(0xFF2F7D32)
 
 val FinProgressTrack: Color
     @Composable
-    get() = if (LocalDarkTheme.current) Color(0xFF2B3C32) else Color(0xFFEEF0EA)
+    get() = if (LocalDarkTheme.current) Color(0xFF334155) else Color(0xFFEEF0EA)
 
-val FinWarningBg = Color(0xFFFFF3CD)
-val FinWarningText = Color(0xFF6B4E00)
-val FinLunasBg = Color(0xFFDFF3E6)
-val FinLunasText = Color(0xFF14532D)
+val FinWarningBg: Color
+    @Composable
+    get() = if (LocalDarkTheme.current) Color(0xFF451A03) else Color(0xFFFFF3CD)
+
+val FinWarningText: Color
+    @Composable
+    get() = if (LocalDarkTheme.current) Color(0xFFFDE047) else Color(0xFF6B4E00)
+
+val FinLunasBg: Color
+    @Composable
+    get() = if (LocalDarkTheme.current) Color(0xFF064E3B) else Color(0xFFDFF3E6)
+
+val FinLunasText: Color
+    @Composable
+    get() = if (LocalDarkTheme.current) Color(0xFF6EE7B7) else Color(0xFF14532D)
 
 // Category Colors
 val MakanTile = Color(0xFFFFE0CC)

@@ -1,5 +1,8 @@
 package com.example.utsmobileaplikasion.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,22 +25,35 @@ import com.example.utsmobileaplikasion.ui.components.DonutProgress
 import com.example.utsmobileaplikasion.ui.components.FloatingNavBar
 import com.example.utsmobileaplikasion.ui.theme.*
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import java.util.Locale
 
 @Composable
 fun BudgetScreen(
-    viewModel: FinMatesViewModel,
-    onNavigate: (String) -> Unit,
-    currentRoute: String
+    viewModel: FinMatesViewModel = viewModel(),
+    onNavigate: (String) -> Unit = {},
+    currentRoute: String = "budget"
 ) {
     val budgets = viewModel.budgets.value
     val localeID = Locale.forLanguageTag("id-ID")
 
     val totalSpent = remember(budgets) { budgets.sumOf { it.spent } }
     val totalLimit = remember(budgets) { budgets.sumOf { it.limit } }
-    val overallPercentage = remember(totalSpent, totalLimit) {
-        if (totalLimit > 0) ((totalSpent / totalLimit) * 100).toInt() else 0
+    
+    // Entrance Animation for Progress Circle (re-triggers on every screen enter)
+    var progressTarget by remember { mutableFloatStateOf(0f) }
+    val animatedProgress by animateFloatAsState(
+        targetValue = progressTarget,
+        animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
+        label = "donutAnimation"
+    )
+    LaunchedEffect(currentRoute, totalSpent, totalLimit) {
+        progressTarget = 0f
+        delay(50)
+        progressTarget = if (totalLimit > 0) (totalSpent / totalLimit).toFloat().coerceIn(0f, 1f) else 0f
     }
+    val animatedPercentage = (animatedProgress * 100).toInt()
 
     var showAddCategoryDialog by remember { mutableStateOf(false) }
     var newCategoryName by remember { mutableStateOf("") }
@@ -46,6 +62,55 @@ fun BudgetScreen(
 
     var selectedBudgetForEdit by remember { mutableStateOf<BudgetItem?>(null) }
     var editCategoryLimit by remember { mutableStateOf("") }
+
+    // Dialog: Ubah Total Limit Budget
+    var showEditTotalLimitDialog by remember { mutableStateOf(false) }
+    var newTotalLimitInput by remember { mutableStateOf(totalLimit.toLong().toString()) }
+
+    if (showEditTotalLimitDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditTotalLimitDialog = false },
+            title = { Text("Ubah Total Limit Budget", fontWeight = FontWeight.Bold, color = FinForest, fontSize = 18.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Masukkan limit total baru. Perubahan akan disesuaikan ke kategori secara proporsional.", fontSize = 13.sp, color = FinTextMuted)
+                    OutlinedTextField(
+                        value = newTotalLimitInput,
+                        onValueChange = { newTotalLimitInput = it },
+                        label = { Text("Total Limit (Rp)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val newTotal = newTotalLimitInput.toDoubleOrNull()
+                        if (newTotal != null && newTotal > 0 && totalLimit > 0) {
+                            val ratio = newTotal / totalLimit
+                            budgets.forEach { b ->
+                                viewModel.updateBudgetLimit(b.id, b.limit * ratio)
+                            }
+                            showEditTotalLimitDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Simpan", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditTotalLimitDialog = false }) {
+                    Text("Batal", color = FinForest)
+                }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
 
     // Dialog: Tambah Kategori
     if (showAddCategoryDialog) {
@@ -223,7 +288,6 @@ fun BudgetScreen(
             ) {
                 item {
                     Spacer(modifier = Modifier.height(12.dp))
-                    // Header
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -257,11 +321,16 @@ fun BudgetScreen(
                 }
 
                 item {
-                    // Summary Card (Forest bg, 30 radius, Terpakai vs limit, 72dp donut progress chart)
+                    // Summary Card with Clickable option to change limit budget
                     Card(
                         colors = CardDefaults.cardColors(containerColor = FinForest),
                         shape = RoundedCornerShape(30.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                newTotalLimitInput = totalLimit.toLong().toString()
+                                showEditTotalLimitDialog = true
+                            },
                         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
                     ) {
                         Row(
@@ -273,8 +342,8 @@ fun BudgetScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Total Terpakai",
-                                    fontSize = 13.sp,
+                                    text = "Total Terpakai (Ketuk untuk Ubah Limit)",
+                                    fontSize = 12.sp,
                                     color = FinTextForestSecondary,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -293,7 +362,7 @@ fun BudgetScreen(
                                 )
                             }
 
-                            DonutProgress(percentage = overallPercentage)
+                            DonutProgress(percentage = animatedPercentage)
                         }
                     }
                 }
@@ -392,7 +461,7 @@ fun BudgetScreen(
                             }
 
                             if (!budget.isLunas) {
-                                val progress = (budget.spent / budget.limit).toFloat().coerceIn(0f, 1f)
+                                val progress = if (budget.limit > 0) (budget.spent / budget.limit).toFloat().coerceIn(0f, 1f) else 0f
                                 LinearProgressIndicator(
                                     progress = { progress },
                                     modifier = Modifier

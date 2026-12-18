@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.utsmobileaplikasion.model.TransactionType
@@ -23,15 +25,17 @@ import com.example.utsmobileaplikasion.ui.components.FloatingNavBar
 import com.example.utsmobileaplikasion.ui.components.QuickActionTile
 import com.example.utsmobileaplikasion.ui.theme.*
 import com.example.utsmobileaplikasion.viewmodel.FinMatesViewModel
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.Locale
 
 @Composable
 fun BerandaScreen(
-    viewModel: FinMatesViewModel,
-    onNavigateToAdd: () -> Unit,
-    onNavigateToDetail: (String) -> Unit,
-    onNavigate: (String) -> Unit,
-    currentRoute: String
+    viewModel: FinMatesViewModel = viewModel(),
+    onNavigateToAdd: () -> Unit = {},
+    onNavigateToDetail: (String) -> Unit = {},
+    onNavigate: (String) -> Unit = {},
+    currentRoute: String = "beranda"
 ) {
     val transactions = viewModel.transactions.value
     val budgets = viewModel.budgets.value
@@ -43,6 +47,179 @@ fun BerandaScreen(
     val localeID = Locale.forLanguageTag("id-ID")
 
     var showNotificationDialog by remember { mutableStateOf(false) }
+
+    // Top Up State & Dialogs
+    var showTopUpDialog by remember { mutableStateOf(false) }
+    var topUpNominalStr by remember { mutableStateOf("100000") }
+    var selectedPaymentMethod by remember { mutableStateOf("Virtual Account BCA") }
+    var expandedPaymentDropdown by remember { mutableStateOf(false) }
+    var showTopUpConfirmDialog by remember { mutableStateOf(false) }
+    var showTopUpSuccessDialog by remember { mutableStateOf(false) }
+    var topUpSuccessMsg by remember { mutableStateOf("") }
+    var topUpErrorMsg by remember { mutableStateOf<String?>(null) }
+
+    val paymentMethods = listOf("Virtual Account BCA", "GoPay / QRIS", "Mandiri Virtual Account", "Transfer Bank (BRI)", "OVO / Dana")
+
+    // Top Up Input Dialog
+    if (showTopUpDialog) {
+        AlertDialog(
+            onDismissRequest = { showTopUpDialog = false; topUpErrorMsg = null },
+            title = { Text("💳 Top Up Saldo", fontWeight = FontWeight.Bold, color = FinForest) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (topUpErrorMsg != null) {
+                        Text(topUpErrorMsg ?: "", color = FinExpense, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
+
+                    OutlinedTextField(
+                        value = topUpNominalStr,
+                        onValueChange = { topUpNominalStr = it; topUpErrorMsg = null },
+                        label = { Text("Nominal Top Up (Rp)") },
+                        prefix = { Text("Rp ", fontWeight = FontWeight.Bold, color = FinForest) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    // Quick Nominal Chips
+                    Text("Pilih Nominal Cepat:", fontSize = 12.sp, color = FinTextMuted, fontWeight = FontWeight.Medium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("50rb" to "50000", "100rb" to "100000", "200rb" to "200000", "500rb" to "500000").forEach { (label, valStr) ->
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { topUpNominalStr = valStr },
+                                shape = RoundedCornerShape(8.dp),
+                                color = FinCream
+                            ) {
+                                Box(modifier = Modifier.padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+                                    Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FinForest)
+                                }
+                            }
+                        }
+                    }
+
+                    // Payment Method Selection
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    ExposedDropdownMenuBox(
+                        expanded = expandedPaymentDropdown,
+                        onExpandedChange = { expandedPaymentDropdown = !expandedPaymentDropdown }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedPaymentMethod,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Metode Pembayaran") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedPaymentDropdown) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        ExposedDropdownMenu(
+                            expanded = expandedPaymentDropdown,
+                            onDismissRequest = { expandedPaymentDropdown = false }
+                        ) {
+                            paymentMethods.forEach { pm ->
+                                DropdownMenuItem(
+                                    text = { Text(pm) },
+                                    onClick = {
+                                        selectedPaymentMethod = pm
+                                        expandedPaymentDropdown = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val amt = topUpNominalStr.toDoubleOrNull()
+                        if (topUpNominalStr.isBlank() || amt == null || amt <= 0) {
+                            topUpErrorMsg = "Nominal harus berupa angka valid lebih dari 0!"
+                        } else {
+                            showTopUpConfirmDialog = true
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Lanjut Top Up", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTopUpDialog = false; topUpErrorMsg = null }) {
+                    Text("Batal", color = FinForest)
+                }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
+
+    // Top Up Confirmation Dialog
+    if (showTopUpConfirmDialog) {
+        val amt = topUpNominalStr.toDoubleOrNull() ?: 0.0
+        val amtFormatted = String.format(localeID, "%,.0f", amt).replace(',', '.')
+        AlertDialog(
+            onDismissRequest = { showTopUpConfirmDialog = false },
+            title = { Text("Konfirmasi Top Up Saldo", fontWeight = FontWeight.Bold, color = FinForest) },
+            text = {
+                Text(
+                    text = "Apakah Anda yakin ingin melakukan Top Up saldo sebesar Rp $amtFormatted via $selectedPaymentMethod?",
+                    fontSize = 14.sp,
+                    color = FinForest
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.addTransaction("Top Up Saldo ($selectedPaymentMethod)", amt, "Pemasukan", "Hari ini", TransactionType.INCOME)
+                        topUpSuccessMsg = "Top Up Saldo sebesar Rp $amtFormatted via $selectedPaymentMethod berhasil ditambahkan ke saldo Anda!"
+                        showTopUpDialog = false
+                        showTopUpConfirmDialog = false
+                        showTopUpSuccessDialog = true
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Ya, Top Up Sekarang", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTopUpConfirmDialog = false }) {
+                    Text("Batal", color = FinForest)
+                }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
+
+    // Top Up Success Pop-up Dialog
+    if (showTopUpSuccessDialog) {
+        AlertDialog(
+            onDismissRequest = { showTopUpSuccessDialog = false },
+            title = { Text("Top Up Berhasil 🎉", fontWeight = FontWeight.Bold, color = FinForest) },
+            text = { Text(topUpSuccessMsg, fontSize = 14.sp, color = FinForest) },
+            confirmButton = {
+                Button(
+                    onClick = { showTopUpSuccessDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinForest),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("OK", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            containerColor = FinCardWhite,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
 
     // Notification Dialog
     if (showNotificationDialog) {
@@ -223,43 +400,44 @@ fun BerandaScreen(
                 }
 
                 item {
-                    // Balance Card
+                    // Balance Card with Top Up Option
                     BalanceCard(
                         balance = balance,
                         subtitle = "Aman Rp 159.150/hari · 20 hari lagi",
-                        localeID = localeID
+                        localeID = localeID,
+                        onTopUpClick = { showTopUpDialog = true }
                     )
                 }
 
                 item {
-                    // Quick menu grid (Catat, Split Bill, Budget, Mates)
+                    // Quick menu grid (Input Cepat, Split Bill, Tagihan & Rutin, Settle Up)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         QuickActionTile(
-                            icon = "➕",
-                            label = "Catat",
+                            icon = "⚡",
+                            label = "Input Cepat",
                             backgroundColor = QuickCatat,
-                            onClick = onNavigateToAdd
+                            onClick = { onNavigate(Screen.InputCepat.route) }
                         )
                         QuickActionTile(
-                            icon = "⚡",
+                            icon = "🧾",
                             label = "Split Bill",
                             backgroundColor = QuickSplit,
                             onClick = { onNavigate(Screen.BuatSplitBill.route) }
                         )
                         QuickActionTile(
-                            icon = "📊",
-                            label = "Budget",
+                            icon = "🔄",
+                            label = "Tagihan",
                             backgroundColor = QuickBudget,
-                            onClick = { onNavigate(Screen.Budget.route) }
+                            onClick = { onNavigate(Screen.TagihanRutin.route) }
                         )
                         QuickActionTile(
-                            icon = "👥",
-                            label = "Mates",
+                            icon = "🤝",
+                            label = "Settle Up",
                             backgroundColor = QuickMates,
-                            onClick = { onNavigate(Screen.Mates.route) }
+                            onClick = { onNavigate(Screen.SettleUp.route) }
                         )
                     }
                 }
@@ -270,23 +448,79 @@ fun BerandaScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            DebtCard(
-                                title = "Kamu ditagih",
-                                amount = "Rp 15.000",
-                                textColor = FinExpense,
-                                actionText = "Bayar",
-                                onActionClick = { onNavigate(Screen.Mates.route) }
-                            )
+                        val ditagihMate = mates.firstOrNull { it.isOwedByMe }
+                        val menagihMate = mates.firstOrNull { !it.isOwedByMe }
+
+                        // Left: Kamu ditagih (Tombol Bayar di luar & di atas kotak)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    if (ditagihMate != null) viewModel.targetMateId = ditagihMate.id
+                                    onNavigate(Screen.Mates.route)
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = FinExpense),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(38.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(text = "Bayar", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = FinCardWhite),
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(text = "Kamu ditagih", fontSize = 12.sp, color = FinTextMuted, fontWeight = FontWeight.Medium)
+                                    val amtStr = if (ditagihMate != null) "Rp ${String.format(localeID, "%,.0f", ditagihMate.amount).replace(',', '.')}" else "Rp 0"
+                                    Text(text = amtStr, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FinExpense)
+                                }
+                            }
                         }
-                        Box(modifier = Modifier.weight(1f)) {
-                            DebtCard(
-                                title = "Kamu menagih",
-                                amount = "Rp 120.000",
-                                textColor = FinIncome,
-                                actionText = "Ingatkan",
-                                onActionClick = { onNavigate(Screen.Mates.route) }
-                            )
+
+                        // Right: Kamu menagih (Tombol Minta di luar & di atas kotak)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    if (menagihMate != null) viewModel.targetMateId = menagihMate.id
+                                    onNavigate(Screen.Mates.route)
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = FinIncome),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(38.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(text = "Minta", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = FinCardWhite),
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(text = "Kamu menagih", fontSize = 12.sp, color = FinTextMuted, fontWeight = FontWeight.Medium)
+                                    val amtStr = if (menagihMate != null) "Rp ${String.format(localeID, "%,.0f", menagihMate.amount).replace(',', '.')}" else "Rp 0"
+                                    Text(text = amtStr, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FinIncome)
+                                }
+                            }
                         }
                     }
                 }
@@ -326,51 +560,46 @@ fun BerandaScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                val (tileColor, iconEmoji) = when (tx.category.lowercase()) {
-                                    "makan" -> MakanTile to "🍜"
-                                    "transport" -> TransportTile to "🚗"
-                                    "hiburan" -> HiburanTile to "🎬"
-                                    "kos" -> KosTile to "🏠"
-                                    else -> QuickBudget to "💡"
-                                }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = tileColor,
-                                    modifier = Modifier.size(44.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(text = iconEmoji, fontSize = 20.sp)
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column {
-                                    Text(
-                                        text = tx.title,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = FinForest
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "${tx.category} • ${tx.date}",
-                                        fontSize = 12.sp,
-                                        color = FinTextMuted
-                                    )
+                            val (tileColor, iconEmoji) = when (tx.category.lowercase()) {
+                                "makan" -> MakanTile to "🍜"
+                                "transport" -> TransportTile to "🚗"
+                                "hiburan" -> HiburanTile to "🎬"
+                                "kos" -> KosTile to "🏠"
+                                else -> QuickBudget to "💡"
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = tileColor,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(text = iconEmoji, fontSize = 20.sp)
                                 }
                             }
-                            val prefix = if (tx.type == TransactionType.INCOME) "+" else "-"
-                            val color = if (tx.type == TransactionType.INCOME) FinIncome else FinExpense
-                            val formattedAmount = "$prefix${String.format(localeID, "%,.0f", tx.amount).replace(',', '.')}"
-                            Text(
-                                text = formattedAmount,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = color
-                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column {
+                                Text(
+                                    text = "${tx.date} • 10:30 AM",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = FinIncome
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = tx.title,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = FinForest
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Kategori: ${tx.category}",
+                                    fontSize = 12.sp,
+                                    color = FinTextMuted
+                                )
+                            }
                         }
                     }
                 }
@@ -380,5 +609,13 @@ fun BerandaScreen(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun BerandaScreenPreview() {
+    UtsMobileAplikasionTheme {
+        BerandaScreen()
     }
 }

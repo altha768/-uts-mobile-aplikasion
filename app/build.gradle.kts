@@ -45,6 +45,15 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation("androidx.navigation:navigation-compose:2.8.5")
+
+    // Offline-first sync (WorkManager), biometric (fingerprint), Firebase (Auth + Firestore)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.biometric)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -52,4 +61,10 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+// Plugin Google Services hanya dipasang kalau google-services.json sudah ada,
+// supaya project tetap bisa di-build sebelum Firebase disiapkan.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
