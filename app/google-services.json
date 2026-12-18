@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "819917878613",
+    "project_id": "finmates-app-2026",
+    "storage_bucket": "finmates-app-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:819917878613:android:a88b4b77b0dc32c466abdc",
+        "android_client_info": {
+          "package_name": "com.example.utsmobileaplikasion"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNzbvyBAS4rf7F7ZkjBuQVkYlJOVbRG-I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
